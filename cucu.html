@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cucù</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<style>
+:root{
+  color-scheme: light;
+  --page:#FDF3E3; --ink:#4A3B52; --ink-2:#7A6B80; --surface:#FFFFFF; --line:#E7D6C2; --joy:#FF8A3D;
+  --b-r:#F47C7C; --b-y:#FFD95A; --b-b:#7DB7F7; --b-g:#8DD68A; --b-p:#B98CD6;
+  --font:"Overpass","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ color-scheme:dark; --page:#241E28; --ink:#F2E8DC; --ink-2:#B3A6B8; --surface:#332B38; --line:#4B3F52; }
+}
+:root[data-theme="dark"]{ color-scheme:dark; --page:#241E28; --ink:#F2E8DC; --ink-2:#B3A6B8; --surface:#332B38; --line:#4B3F52; }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{
+  background:var(--page); color:var(--ink); font-family:var(--font); font-size:16px; line-height:1.35; overflow:hidden;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+}
+button{font-family:inherit; color:inherit; cursor:pointer; touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--joy); outline-offset:2px}
+[hidden]{display:none !important}
+
+.app{max-width:560px; height:100vh; height:100dvh; margin:0 auto; padding:max(8px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px}
+.bar{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; flex:none}
+.pill{justify-self:start; display:inline-flex; align-items:center; gap:8px; height:40px; padding:2px 15px 0 12px; border-radius:20px; border:0; box-shadow:0 0 0 2.5px var(--ink); background:var(--surface); font-weight:800; font-size:.9375rem; white-space:nowrap; flex:none}
+.pill svg{width:19px; height:19px; margin-top:-2px}
+.where{display:flex; align-items:center; gap:10px}
+.badge{min-width:40px; height:40px; padding:2px 7px 0; border-radius:20px; display:grid; place-items:center; background:var(--tier); color:var(--tier-ink); box-shadow:0 0 0 2.5px var(--ink); font-weight:900; font-size:1.0625rem; font-variant-numeric:tabular-nums}
+.wtxt{display:flex; flex-direction:column; line-height:1.15}
+.wtxt strong{font-weight:900; font-size:1rem}
+.wtxt span{color:var(--ink-2); font-size:.8125rem}
+.stats{display:flex; justify-content:center; gap:22px; color:var(--ink-2); font-size:.9375rem; flex:none}
+.stats b{color:var(--ink); font-weight:900; font-variant-numeric:tabular-nums; margin-left:4px}
+
+.stage{flex:1; min-height:0; display:grid; place-items:center; touch-action:none}
+.scene{display:block; width:100%; height:100%; max-height:100%; border-radius:22px; box-shadow:0 0 0 3px var(--ink), 0 12px 24px -16px rgba(0,0,0,.45); background:#FFEEDC; overflow:hidden; touch-action:none}
+
+/* everything that moves pivots on its own box */
+.bi,.rm,.spark,.cork,.ring2,.arrowG{transform-box:fill-box; transform-origin:50% 50%}
+.bi{transform-origin:50% 100%}
+.blink{transform-box:fill-box; transform-origin:50% 50%; animation:blink 4.6s ease-in-out infinite; animation-delay:var(--d,0s)}
+@keyframes blink{0%,91%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.ball.lifted .bi{animation:wiggle .7s ease-in-out infinite}
+@keyframes wiggle{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.ball.land .bi{animation:land .34s cubic-bezier(.3,.7,.3,1)}
+@keyframes land{0%{transform:scale(1.18,.8)}45%{transform:scale(.92,1.1)}100%{transform:none}}
+.ball.party .bi{animation:party .7s cubic-bezier(.3,.7,.3,1) var(--pd,0s) 2}
+@keyframes party{0%,100%{transform:none}35%{transform:translateY(-34px) scale(.94,1.08)}60%{transform:scale(1.1,.9)}}
+.tube.nope{animation:nope .3s ease-in-out}
+@keyframes nope{20%{transform:translateX(-9px)}50%{transform:translateX(9px)}80%{transform:translateX(-5px)}}
+.cork{opacity:0; transform:translateY(-46px) scale(.5)}
+.tube.done .cork{opacity:1; transform:none; transition:transform .42s cubic-bezier(.2,1.6,.4,1), opacity .15s}
+.tint{opacity:0; transition:opacity .4s}
+.tube.done .tint{opacity:.3}
+.rm.flag{transform-origin:50% 0%; animation:flag 3.2s ease-in-out infinite; animation-delay:var(--d)}
+@keyframes flag{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(8deg)}}
+.spark{animation:spark .7s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes spark{0%{transform:translate(0,0) scale(.2) rotate(0); opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(150deg); opacity:0}}
+.ring2{fill:none; stroke:var(--joy); stroke-width:8; stroke-dasharray:16 14; stroke-linecap:round; animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-60}}
+.arrowG{animation:nudge 1s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-8px)}}
+
+.status{margin:0; min-height:2.6em; display:grid; place-items:center; text-align:center; color:var(--ink-2); font-size:.9375rem; padding:0 6px; text-wrap:balance; flex:none}
+.controls{display:flex; justify-content:center; gap:clamp(16px,8vw,40px); flex:none}
+.sign{position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; min-width:76px; padding:2px; border:0; background:none; font-weight:800; font-size:.8125rem}
+.disc{width:56px; height:56px; border-radius:50%; display:grid; place-items:center; background:var(--surface); box-shadow:0 0 0 2.5px var(--ink), 0 4px 0 0 var(--ink); transition:transform .1s ease-out, box-shadow .1s}
+.disc svg{width:26px; height:26px}
+.sign:active .disc{transform:translateY(3px); box-shadow:0 0 0 2.5px var(--ink), 0 1px 0 0 var(--ink)}
+.sign:disabled{cursor:default; color:var(--ink-2)}
+.sign:disabled .disc{opacity:.4; transform:none}
+.ring{display:none; position:absolute; top:-2px; left:50%; width:64px; height:64px; margin-left:-32px; transform:rotate(-90deg); pointer-events:none}
+.ring circle{fill:none; stroke-width:4.5; stroke-linecap:round}
+.ring .bg{stroke:var(--ink-2); opacity:.28}
+.ring .fill{stroke:var(--joy); transition:stroke-dashoffset .3s linear}
+.sign.waiting .ring{display:block}
+
+.kinds{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:4px 0 18px}
+.kind{display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 8px 8px; border:0; border-radius:22px; background:var(--kc,#fff); color:#4A3B52; font:inherit; box-shadow:0 0 0 3px var(--ink), 0 5px 0 0 rgba(74,59,82,.25)}   /* pastel card in both themes, so its writing stays dark */
+.kind:active{transform:translateY(3px); box-shadow:0 0 0 3px var(--ink), 0 2px 0 0 rgba(74,59,82,.25)}
+.kind svg{width:100%; max-width:150px; height:auto}
+.kind span{font-weight:800; font-size:.875rem}
+#lvOf{white-space:nowrap}
+@media (max-width:370px){ .bar{gap:5px} .bar .pill span{display:none} .bar .pill{padding-left:12px; padding-right:12px} #lvOf{display:none} }
+.result{position:fixed; z-index:20; left:0; right:0; bottom:0; max-width:560px; margin:0 auto; background:var(--surface); border-radius:26px 26px 0 0; padding:22px 20px max(20px,env(safe-area-inset-bottom)); text-align:center; box-shadow:0 0 0 3px var(--ink); transform:translateY(108%); transition:transform .36s cubic-bezier(.2,.9,.25,1)}
+.result.show{transform:none}
+.result h2{margin:0; font-weight:900; font-size:1.875rem; letter-spacing:-.01em; line-height:1.1}
+.result.show .perfect{animation:badge .6s cubic-bezier(.2,1.6,.4,1) .25s both}
+@keyframes badge{0%{transform:scale(.3) rotate(-12deg)}60%{transform:scale(1.15) rotate(5deg)}100%{transform:none}}
+.result .perfect{display:inline-flex; align-items:center; gap:6px; margin:10px 0 0; padding:5px 12px 3px 9px; border-radius:16px; background:#FFD95A; color:#4A3B52; box-shadow:0 0 0 2.5px #4A3B52; font-weight:900; font-size:.875rem}
+.result .perfect svg{width:16px; height:16px; margin-top:-3px}
+.result p{margin:10px auto 0; max-width:34ch; color:var(--ink-2); text-wrap:balance}
+.actions{display:flex; gap:10px; margin-top:18px}
+.btn{flex:1; height:50px; padding:2px 14px 0; border-radius:25px; border:0; box-shadow:0 0 0 2.5px var(--ink); background:var(--surface); font-weight:900; font-size:1rem}
+.btn.primary{flex:1.6; background:var(--ink); color:var(--page)}
+.btn:active{transform:scale(.98)}
+
+dialog{color:var(--ink); font-family:var(--font)}
+dialog::backdrop{background:rgba(40,28,48,.55)}
+.sheet{width:100%; max-width:560px; height:100%; max-height:100vh; max-height:100dvh; margin:0 auto; padding:0; border:0; background:var(--page); overflow:hidden}
+.sheet[open]{display:flex; flex-direction:column}
+.sheet-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:max(14px,env(safe-area-inset-top)) 14px 12px 16px; border-bottom:2.5px solid var(--ink)}
+.sheet-head h2{margin:0; font-weight:900; font-size:1.5rem; line-height:1.15}
+.sheet-head p{margin:3px 0 0; color:var(--ink-2); font-size:.875rem}
+.round{width:40px; height:40px; border-radius:50%; border:0; background:var(--surface); box-shadow:0 0 0 2.5px var(--ink); display:grid; place-items:center; flex:none}
+.round svg{width:19px; height:19px}
+.sheet-body{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:6px 14px max(24px,env(safe-area-inset-bottom))}
+.tier h3{display:flex; align-items:baseline; gap:8px; margin:18px 2px 10px; font-weight:900; font-size:1.0625rem}
+.tier h3 i{width:13px; height:13px; border-radius:50%; background:var(--tier); box-shadow:0 0 0 2px var(--ink); align-self:center; margin-top:-3px}
+.tier h3 small{font-weight:400; font-size:.8125rem; color:var(--ink-2)}
+.tier h3 em{margin-left:auto; font-style:normal; font-weight:600; font-size:.8125rem; color:var(--ink-2)}
+.cells{display:grid; grid-template-columns:repeat(8,1fr); gap:8px}
+.lv{position:relative; aspect-ratio:1; padding:2px 0 0; border-radius:50%; border:0; box-shadow:0 0 0 2px var(--line); background:var(--surface); font-weight:900; font-size:.875rem; font-variant-numeric:tabular-nums; display:grid; place-items:center}
+.lv.done{background:var(--tier); color:var(--tier-ink); box-shadow:0 0 0 2px var(--ink)}
+.lv.perfect::after{content:"★"; position:absolute; top:-6px; right:-5px; width:17px; height:17px; border-radius:50%; display:grid; place-items:center; background:var(--page); color:var(--ink); font-size:11px; line-height:1}
+.lv.current{box-shadow:0 0 0 2px var(--page), 0 0 0 5px var(--ink)}
+.rules{margin:24px 2px 0; padding:16px 0 0; border-top:2.5px solid var(--line); color:var(--ink-2); font-size:.9375rem}
+.rules h3{margin:0 0 6px; color:var(--ink); font-weight:900; font-size:1.0625rem}
+.rules ul{margin:0; padding-left:1.1em} .rules li{margin:4px 0; max-width:60ch}
+
+@media (prefers-reduced-motion: reduce){
+  .blink,.ball .bi,.rm,.spark,.ring2,.arrowG,.tube.nope{animation:none !important}
+  .tube.done .cork,.result{transition-duration:.01s !important}
+}
+
+.bar{display:flex; justify-content:space-between}
+.lft{display:flex; align-items:center; gap:7px}
+a.round{color:inherit; text-decoration:none}
+.scene{background:var(--scene-bg,#FFEEDC)}
+
+.conf{transform-box:fill-box; transform-origin:50% 50%; opacity:0; animation:conf var(--t,2.4s) cubic-bezier(.25,.3,.6,1) var(--dl,0s) forwards}
+@keyframes conf{0%{opacity:1; transform:translate(0,0) rotate(0)}100%{opacity:1; transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+.world{animation:worldin .5s cubic-bezier(.2,.9,.3,1)}
+@keyframes worldin{from{opacity:0; transform:translateY(18px)}}
+.bfly{animation:bfly var(--bt,19s) ease-in-out infinite; animation-delay:var(--bd,0s)}
+@keyframes bfly{0%{transform:translate(calc(var(--w) * -.08), calc(var(--h) * .72))}25%{transform:translate(calc(var(--w) * .28), calc(var(--h) * .18))}50%{transform:translate(calc(var(--w) * .66), calc(var(--h) * .52))}75%{transform:translate(calc(var(--w) * .9), calc(var(--h) * .12))}100%{transform:translate(calc(var(--w) * 1.1), calc(var(--h) * .6))}}
+.bwL,.bwR{transform-box:fill-box; animation:bflap .24s ease-in-out infinite alternate}
+.bwL{transform-origin:100% 50%} .bwR{transform-origin:0% 50%}
+@keyframes bflap{to{transform:scaleX(.3)}}
+.drift{animation:drift var(--bt,46s) linear infinite; animation-delay:var(--bd,0s)}
+@keyframes drift{from{transform:translateX(calc(var(--w) * -.5))}to{transform:translateX(calc(var(--w) * 1.4))}}
+@media (prefers-reduced-motion: reduce){ .conf,.world,.bfly,.bwL,.bwR,.drift{animation:none !important} }
+.pi,.ghostc,.shadowp,.shine,.az,.sunr,.puff,.roofg{transform-box:fill-box; transform-origin:50% 50%}
+.piece{cursor:grab}
+.piece.placed .pad{pointer-events:none}
+.piece .pi{animation:idle 3.2s ease-in-out infinite; animation-delay:var(--d,0s)}
+@keyframes idle{50%{transform:translateY(-5px)}}
+.piece.placed .pi{animation:none}
+.shadowp{opacity:.2; transform:translate(5px,9px); transition:opacity .15s, transform .15s}
+.piece.drag .shadowp{opacity:.24; transform:translate(10px,22px)}
+.piece.drag{opacity:.9}
+.piece.drag.bad{opacity:.6}
+.flash{opacity:0; pointer-events:none}
+.piece.pop .flash{animation:flash .45s ease-out}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+.piece.drag .pi{animation:none; transform:scale(1.03)}
+.piece.pop .pi{animation:land .36s cubic-bezier(.3,.7,.3,1)}
+.piece.party .pi{animation:hop2 .7s cubic-bezier(.3,.7,.3,1) var(--pd,0s) 2}
+@keyframes hop2{0%,100%{transform:none}40%{transform:translateY(-12px)}}
+.piece.hintp .pi{animation:pulse2 .9s ease-in-out infinite}
+@keyframes pulse2{50%{transform:scale(1.12)}}
+.ghostc{animation:hdot2 .9s ease-in-out infinite}
+@keyframes hdot2{50%{opacity:.4}}
+.shine{animation:shine3 1.1s ease-in-out .15s 2 both}
+@keyframes shine3{from{transform:translateX(-140%) skewX(-20deg)}to{transform:translateX(420%) skewX(-20deg)}}
+/* the animals: they sway a little, pop up at their window, shake their heads under a wall, jump when the house is finished */
+.ai{transform-box:fill-box; transform-origin:50% 100%; animation:sway2 3.4s ease-in-out infinite; animation-delay:var(--d,0s)}
+@keyframes sway2{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+.az{transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.an.seen .az{transform:translateY(2px) scale(1.07)}
+.an.seen .ai{animation:cucu .5s cubic-bezier(.3,1.5,.5,1), sway2 2.2s ease-in-out .5s infinite}
+@keyframes cucu{0%{transform:translateY(20px) scale(.82)}100%{transform:none}}
+.an.worry .ai,.an.nope .ai{animation:nono .24s ease-in-out infinite}
+@keyframes nono{0%,100%{transform:translateX(-5px) rotate(-4deg)}50%{transform:translateX(5px) rotate(4deg)}}
+.an.party .ai{animation:jump .46s cubic-bezier(.3,.7,.3,1) var(--pd,0s) infinite alternate}
+@keyframes jump{from{transform:none}to{transform:translateY(-9px)}}
+.m3,.mw{opacity:0}
+.an.seen .m1,.an.party .m1,.an.worry .m1,.an.nope .m1{opacity:0}
+.an.seen .m3,.an.party .m3{opacity:1}
+.an.worry .m3,.an.nope .m3{opacity:0}
+.an.worry .mw,.an.nope .mw{opacity:1}
+.demo{pointer-events:none; animation:demo 2.8s ease-in-out .9s infinite both}
+@keyframes demo{0%{transform:translate(var(--x0),var(--y0)) scale(1.2); opacity:0}12%{transform:translate(var(--x0),var(--y0)); opacity:1}22%{transform:translate(var(--x0),var(--y0)); opacity:1}72%{transform:translate(var(--x1),var(--y1)); opacity:1}86%{transform:translate(var(--x1),var(--y1)); opacity:1}100%{transform:translate(var(--x1),var(--y1)); opacity:0}}
+/* around the house */
+.sunr{animation:sunr 26s linear infinite}
+@keyframes sunr{to{transform:rotate(360deg)}}
+.puff{animation:puff 3.6s ease-out infinite; animation-delay:var(--d,0s)}
+@keyframes puff{0%{transform:translate(0,0) scale(.4); opacity:0}18%{opacity:.9}100%{transform:translate(20px,-64px) scale(1.5); opacity:0}}
+.roofg{transform-origin:50% 100%}
+.roofg.hop{animation:roofhop .7s cubic-bezier(.3,.7,.3,1) 2}
+@keyframes roofhop{0%,100%{transform:none}40%{transform:translateY(-16px) scale(1.02,.97)}}
+@media (prefers-reduced-motion: reduce){ .piece .pi,.ghostc,.ai,.sunr,.puff,.roofg.hop{animation:none !important} .az{transition:none} .shine{display:none} }
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <header class="bar">
+    <div class="lft">
+      <a class="round" id="btnHome" href="index.html" hidden aria-label="Tutti i giochi" data-en-aria="All games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg></a>
+      <button class="pill" id="btnLevels" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span data-en="Levels">Livelli</span></button>
+    </div>
+    <div class="where"><div class="badge" id="badge">1</div><div class="wtxt"><strong id="tierName"></strong><span id="lvOf"></span></div></div>
+  </header>
+  <div class="stats"><span><span id="lblMoves">Mosse</span><b id="statMoves">0</b></span><span><span data-en="Best possible">Minimo</span><b id="statMin">0</b></span><span><span data-en="Record">Record</span><b id="statBest">–</b></span></div>
+  <div class="stage"><svg class="scene" id="scene" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <p class="status" id="status" aria-live="polite"></p>
+  <nav class="controls" id="controls" aria-label="Comandi">
+    <button class="sign" id="btnUndo" type="button"><span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L3 10l5 5"/><path d="M3 10h11a5.5 5.5 0 010 11h-3"/></svg></span><span data-en="Undo">Annulla</span></button>
+    <button class="sign" id="btnReset" type="button"><span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.6-5.9"/><path d="M20 3.5V9h-5.5"/></svg></span><span data-en="Restart">Ricomincia</span></button>
+    <button class="sign" id="btnHint" type="button"><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="30"/><circle class="fill" id="ringFill" cx="32" cy="32" r="30" stroke-dasharray="188.5" stroke-dashoffset="188.5"/></svg><span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18.5h5M10.5 21.5h3"/><path d="M12 2.8a6 6 0 00-3.7 10.7c.7.6 1.1 1.4 1.1 2.3h5.2c0-.9.4-1.7 1.1-2.3A6 6 0 0012 2.8z"/></svg></span><span data-en="Help">Aiuto</span></button>
+  </nav>
+</main>
+<section class="result" id="result" hidden aria-live="polite">
+  <h2 id="resTitle"></h2>
+  <div class="perfect" id="resPerfect" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg><span id="resPerfectTxt"></span></div>
+  <p id="resText"></p>
+  <div class="actions"><button class="btn" id="btnAgain" type="button" data-en="Play again">Rigioca</button><button class="btn primary" id="btnNext" type="button" data-en="Next level">Livello successivo</button></div>
+</section>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-head"><div><h2 id="sheetTitle" data-en="Levels">Livelli</h2><p id="sheetSummary"></p></div>
+    <button class="round" id="btnCloseSheet" type="button" aria-label="Chiudi" data-en-aria="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sheet-body" id="sheetBody"></div>
+</dialog>
+
+<script>window.KIT_HOME = 'index.html';</script>
+
+<script id="testi">window.TESTI = {"es":{"tocco":"giro","Come si gioca":"Cómo se juega","Chiudi":"Cerrar","Media":"Media","sul letto":"en la cama","Mosse":"Movimientos","mossa":"movimiento","mosse":"movimientos","I pezzi si trascinano così come sono: non si possono girare.":"Las piezas se arrastran tal como están: no se pueden girar.","Un pezzo già messo si può riprendere e spostare, o riportare nel cassetto.":"Una pieza ya colocada se puede volver a coger y mover, o devolver al cajón.","Il pezzo {c} va dove lampeggia l'arancione.":"La pieza {c} va donde parpadea el naranja.","Così gli altri non ci stanno: togli il pezzo {c} e riprova.":"Así las demás no caben: quita la pieza {c} y vuelve a intentarlo.","passi":"pasos","Livelli":"Niveles","Minimo":"Mínimo","Record":"Récord","Comandi":"Controles","Annulla":"Deshacer","Ricomincia":"Reiniciar","Aiuto":"Ayuda","Rigioca":"Jugar otra vez","Livello successivo":"Siguiente nivel","Principiante":"Principiante","Intermedio":"Intermedio","Avanzato":"Avanzado","Esperto":"Experto","Maestro":"Maestro","livello {n} di {tot}":"nivel {n} de {tot}","Risolto in {n} {w}: meno di così non si può.":"Resuelto en {n} {w}: imposible con menos.","Risolto in {n} {w}. Il minimo è {min}.":"Resuelto en {n} {w}. El mínimo es {min}.","Risolto in {n} {w}, nuovo record. Il minimo è {min}.":"Resuelto en {n} {w}, nuevo récord. El mínimo es {min}.","Risolto in {n} {w}. Il tuo record è {rec}, il minimo è {min}.":"Resuelto en {n} {w}. Tu récord es {rec}, el mínimo es {min}.","Era l'ultimo livello.":"Era el último nivel.","Scegli un livello":"Elige un nivel","Livello {n}":"Nivel {n}","{a} su {b}":"{a} de {b}","Scegli da quale livello partire: sono tutti aperti.":"Elige por qué nivel empezar: están todos abiertos.","Tutti i giochi":"Todos los juegos","Minimo di {w}":"Mínimo de {w}","Livello {n}, risolto":"Nivel {n}, resuelto","{n} di {tot} risolti, {p} con il minimo.":"{n} de {tot} resueltos, {p} con el mínimo.","Cucù":"Cucú","Tutti alla finestra!":"¡Todos a la ventana!","Trascina i pezzi di muro sulla casa: ogni animale deve affacciarsi a una finestra.":"Arrastra las piezas de pared hasta la casa: cada animal tiene que asomarse a una ventana.","Copri tutta la casa con i pezzi del cassetto.":"Cubre toda la casa con las piezas del cajón.","Ogni animale deve affacciarsi a una finestra: un pezzo che nasconderebbe un animale dietro il muro torna nel cassetto.":"Cada animal tiene que asomarse a una ventana: una pieza que dejaría a un animal escondido detrás de la pared vuelve al cajón.","Una finestra può anche restare vuota.":"Una ventana también puede quedarse vacía.","Conta una mossa ogni pezzo appoggiato sulla casa: il minimo è un pezzo, una mossa. Ogni livello ha una sola soluzione.":"Cada pieza que se coloca en la casa cuenta como un movimiento: lo mínimo es una pieza, un movimiento. Cada nivel tiene una sola solución.","Così un animale resta dietro il muro: prova in un altro posto.":"Así un animal se queda detrás de la pared: prueba en otro sitio."},"pt":{"tocco":"giro","Come si gioca":"Como jogar","Chiudi":"Fechar","Media":"Média","sul letto":"na cama","Mosse":"Jogadas","mossa":"jogada","mosse":"jogadas","I pezzi si trascinano così come sono: non si possono girare.":"As peças são arrastadas do jeito que estão: não dá para girá-las.","Un pezzo già messo si può riprendere e spostare, o riportare nel cassetto.":"Uma peça já colocada pode ser pega de novo e movida, ou devolvida à gaveta.","Il pezzo {c} va dove lampeggia l'arancione.":"A peça {c} vai onde o laranja está piscando.","Così gli altri non ci stanno: togli il pezzo {c} e riprova.":"Assim as outras não cabem: tire a peça {c} e tente de novo.","passi":"passos","Livelli":"Níveis","Minimo":"Mínimo","Record":"Recorde","Comandi":"Controles","Annulla":"Desfazer","Ricomincia":"Reiniciar","Aiuto":"Ajuda","Rigioca":"Jogar de novo","Livello successivo":"Próximo nível","Principiante":"Iniciante","Intermedio":"Intermediário","Avanzato":"Avançado","Esperto":"Especialista","Maestro":"Mestre","livello {n} di {tot}":"nível {n} de {tot}","Risolto in {n} {w}: meno di così non si può.":"Resolvido em {n} {w}: com menos não dá.","Risolto in {n} {w}. Il minimo è {min}.":"Resolvido em {n} {w}. O mínimo é {min}.","Risolto in {n} {w}, nuovo record. Il minimo è {min}.":"Resolvido em {n} {w}, novo recorde. O mínimo é {min}.","Risolto in {n} {w}. Il tuo record è {rec}, il minimo è {min}.":"Resolvido em {n} {w}. Seu recorde é {rec}, o mínimo é {min}.","Era l'ultimo livello.":"Era o último nível.","Scegli un livello":"Escolha um nível","Livello {n}":"Nível {n}","{a} su {b}":"{a} de {b}","Scegli da quale livello partire: sono tutti aperti.":"Escolha por qual nível começar: estão todos liberados.","Tutti i giochi":"Todos os jogos","Minimo di {w}":"Mínimo de {w}","Livello {n}, risolto":"Nível {n}, resolvido","{n} di {tot} risolti, {p} con il minimo.":"{n} de {tot} resolvidos, {p} com o mínimo.","Cucù":"Cadê? Achou!","Tutti alla finestra!":"Todo mundo na janela!","Trascina i pezzi di muro sulla casa: ogni animale deve affacciarsi a una finestra.":"Arraste as peças de parede até a casa: cada animal precisa aparecer em uma janela.","Copri tutta la casa con i pezzi del cassetto.":"Cubra toda a casa com as peças da gaveta.","Ogni animale deve affacciarsi a una finestra: un pezzo che nasconderebbe un animale dietro il muro torna nel cassetto.":"Cada animal precisa aparecer em uma janela: uma peça que esconderia um animal atrás da parede volta para a gaveta.","Una finestra può anche restare vuota.":"Uma janela também pode ficar vazia.","Conta una mossa ogni pezzo appoggiato sulla casa: il minimo è un pezzo, una mossa. Ogni livello ha una sola soluzione.":"Cada peça colocada na casa conta uma jogada: o mínimo é uma peça, uma jogada. Cada nível tem uma única solução.","Così un animale resta dietro il muro: prova in un altro posto.":"Assim um animal fica atrás da parede: tente em outro lugar."},"fr":{"tocco":"tour","Come si gioca":"Comment jouer","Chiudi":"Fermer","Media":"Moyen","sul letto":"sur le lit","Mosse":"Coups","mossa":"coup","mosse":"coups","I pezzi si trascinano così come sono: non si possono girare.":"Les pièces se glissent telles quelles : on ne peut pas les tourner.","Un pezzo già messo si può riprendere e spostare, o riportare nel cassetto.":"Une pièce déjà posée peut être reprise et déplacée, ou remise dans le tiroir.","Il pezzo {c} va dove lampeggia l'arancione.":"La pièce {c} va là où clignote l’orange.","Così gli altri non ci stanno: togli il pezzo {c} e riprova.":"Comme ça, les autres ne rentrent pas : enlève la pièce {c} et réessaie.","passi":"pas","Livelli":"Niveaux","Minimo":"Minimum","Record":"Record","Comandi":"Commandes","Annulla":"Annuler","Ricomincia":"Recommencer","Aiuto":"Aide","Rigioca":"Rejouer","Livello successivo":"Niveau suivant","Principiante":"Débutant","Intermedio":"Intermédiaire","Avanzato":"Avancé","Esperto":"Expert","Maestro":"Maître","livello {n} di {tot}":"niveau {n} sur {tot}","Risolto in {n} {w}: meno di così non si può.":"Réussi en {n} {w} : impossible de faire moins.","Risolto in {n} {w}. Il minimo è {min}.":"Réussi en {n} {w}. Le minimum est {min}.","Risolto in {n} {w}, nuovo record. Il minimo è {min}.":"Réussi en {n} {w}, nouveau record. Le minimum est {min}.","Risolto in {n} {w}. Il tuo record è {rec}, il minimo è {min}.":"Réussi en {n} {w}. Ton record est {rec}, le minimum est {min}.","Era l'ultimo livello.":"C’était le dernier niveau.","Scegli un livello":"Choisis un niveau","Livello {n}":"Niveau {n}","{a} su {b}":"{a} sur {b}","Scegli da quale livello partire: sono tutti aperti.":"Choisis par quel niveau commencer : ils sont tous ouverts.","Tutti i giochi":"Tous les jeux","Minimo di {w}":"Minimum de {w}","Livello {n}, risolto":"Niveau {n}, réussi","{n} di {tot} risolti, {p} con il minimo.":"{n} sur {tot} réussis, {p} avec le minimum.","Cucù":"Coucou","Tutti alla finestra!":"Tout le monde à la fenêtre !","Trascina i pezzi di muro sulla casa: ogni animale deve affacciarsi a una finestra.":"Glisse les pièces sur la maison pour monter le mur : chaque animal doit se montrer à une fenêtre.","Copri tutta la casa con i pezzi del cassetto.":"Recouvre toute la maison avec les pièces du tiroir.","Ogni animale deve affacciarsi a una finestra: un pezzo che nasconderebbe un animale dietro il muro torna nel cassetto.":"Chaque animal doit se montrer à une fenêtre : une pièce qui cacherait un animal derrière le mur retourne dans le tiroir.","Una finestra può anche restare vuota.":"Une fenêtre peut aussi rester vide.","Conta una mossa ogni pezzo appoggiato sulla casa: il minimo è un pezzo, una mossa. Ogni livello ha una sola soluzione.":"Chaque pièce posée sur la maison compte pour un coup : le minimum, c’est une pièce, un coup. Chaque niveau n’a qu’une seule solution.","Così un animale resta dietro il muro: prova in un altro posto.":"Comme ça, un animal reste derrière le mur : essaie ailleurs."},"de":{"tocco":"Drehung","Come si gioca":"So wird gespielt","Chiudi":"Schließen","Media":"Mittel","sul letto":"aufs Bett","sul letto#loc":"auf dem Bett","Mosse":"Züge","mossa":"Zug","mosse":"Züge","I pezzi si trascinano così come sono: non si possono girare.":"Die Teile werden so gezogen, wie sie sind: Man kann sie nicht drehen.","Un pezzo già messo si può riprendere e spostare, o riportare nel cassetto.":"Ein schon gelegtes Teil kann man wieder nehmen und verschieben oder zurück in die Schublade legen.","Il pezzo {c} va dove lampeggia l'arancione.":"Das {c} Teil gehört dorthin, wo es orange blinkt.","Così gli altri non ci stanno: togli il pezzo {c} e riprova.":"So passen die anderen nicht: Nimm das {c} Teil weg und versuch es noch einmal.","passi":"Schritte","Livelli":"Level","Minimo":"Minimum","Record":"Rekord","Comandi":"Steuerung","Annulla":"Zurück","Ricomincia":"Neu starten","Aiuto":"Hilfe","Rigioca":"Nochmal spielen","Livello successivo":"Nächstes Level","Principiante":"Anfänger","Intermedio":"Mittel","Avanzato":"Fortgeschritten","Esperto":"Experte","Maestro":"Meister","livello {n} di {tot}":"Level {n} von {tot}","Risolto in {n} {w}: meno di così non si può.":"Geschafft: {n} {w}. Weniger geht nicht.","Risolto in {n} {w}. Il minimo è {min}.":"Geschafft: {n} {w}. Das Minimum ist {min}.","Risolto in {n} {w}, nuovo record. Il minimo è {min}.":"Geschafft: {n} {w}, neuer Rekord. Das Minimum ist {min}.","Risolto in {n} {w}. Il tuo record è {rec}, il minimo è {min}.":"Geschafft: {n} {w}. Dein Rekord ist {rec}, das Minimum ist {min}.","Era l'ultimo livello.":"Das war das letzte Level.","Scegli un livello":"Wähle ein Level","Livello {n}":"Level {n}","{a} su {b}":"{a} von {b}","Scegli da quale livello partire: sono tutti aperti.":"Wähle, mit welchem Level du anfängst: Alle sind offen.","Tutti i giochi":"Alle Spiele","Minimo di {w}":"Wenigste {w}","Livello {n}, risolto":"Level {n}, gelöst","{n} di {tot} risolti, {p} con il minimo.":"{n} von {tot} gelöst, {p} mit dem Minimum.","Cucù":"Kuckuck","Tutti alla finestra!":"Alle am Fenster!","Trascina i pezzi di muro sulla casa: ogni animale deve affacciarsi a una finestra.":"Zieh die Mauerteile auf das Haus: Jedes Tier muss aus einem Fenster schauen.","Copri tutta la casa con i pezzi del cassetto.":"Bedecke das ganze Haus mit den Teilen aus der Schublade.","Ogni animale deve affacciarsi a una finestra: un pezzo che nasconderebbe un animale dietro il muro torna nel cassetto.":"Jedes Tier muss aus einem Fenster schauen: Ein Teil, das ein Tier hinter der Mauer verstecken würde, kommt zurück in die Schublade.","Una finestra può anche restare vuota.":"Ein Fenster darf auch leer bleiben.","Conta una mossa ogni pezzo appoggiato sulla casa: il minimo è un pezzo, una mossa. Ogni livello ha una sola soluzione.":"Jedes Teil, das auf das Haus gelegt wird, zählt als ein Zug: Am wenigsten ist ein Teil, ein Zug. Jedes Level hat nur eine Lösung.","Così un animale resta dietro il muro: prova in un altro posto.":"So bleibt ein Tier hinter der Mauer: Versuch es an einer anderen Stelle."},"ja":{"tocco":"回","Come si gioca":"あそびかた","Chiudi":"閉じる","Media":"ふつう","sul letto":"ベッドの上","Mosse":"手数","mossa":"手","mosse":"手","I pezzi si trascinano così come sono: non si possono girare.":"ピースはそのままの向きで動かします。回すことはできません。","Un pezzo già messo si può riprendere e spostare, o riportare nel cassetto.":"置いたピースも、もう一度動かしたり、引き出しにもどしたりできます。","Il pezzo {c} va dove lampeggia l'arancione.":"{c}ピースは、オレンジ色に光っているところだよ。","Così gli altri non ci stanno: togli il pezzo {c} e riprova.":"このままだとほかのピースが入らないよ。{c}ピースを取って、もう一度やってみよう。","passi":"歩","Livelli":"レベル","Minimo":"最少","Record":"記録","Comandi":"操作","Annulla":"もどす","Ricomincia":"やり直す","Aiuto":"ヒント","Rigioca":"もう一度","Livello successivo":"次のレベル","Principiante":"初級","Intermedio":"中級","Avanzato":"上級","Esperto":"エキスパート","Maestro":"マスター","livello {n} di {tot}":"レベル {n}/{tot}","Risolto in {n} {w}: meno di così non si può.":"{n}{w}でクリア！これより少なくはできません。","Risolto in {n} {w}. Il minimo è {min}.":"{n}{w}でクリア。最少は{min}です。","Risolto in {n} {w}, nuovo record. Il minimo è {min}.":"{n}{w}でクリア、新記録！最少は{min}です。","Risolto in {n} {w}. Il tuo record è {rec}, il minimo è {min}.":"{n}{w}でクリア。自己ベストは{rec}、最少は{min}です。","Era l'ultimo livello.":"これが最後のレベルでした。","Scegli un livello":"レベルをえらぶ","Livello {n}":"レベル{n}","{a} su {b}":"{a}/{b}","Scegli da quale livello partire: sono tutti aperti.":"好きなレベルから始められます。すべてのレベルが開いています。","Tutti i giochi":"すべてのゲーム","Minimo di {w}":"最少{w}数","Livello {n}, risolto":"レベル{n}、クリア","{n} di {tot} risolti, {p} con il minimo.":"{tot}レベル中{n}レベルをクリア（うち{p}レベルはパーフェクト）。","Cucù":"いないいないばあ","Tutti alla finestra!":"みんな窓から顔を出した！","Trascina i pezzi di muro sulla casa: ogni animale deve affacciarsi a una finestra.":"かべのピースを家までドラッグしましょう。どうぶつはみんな、窓から顔を出せるようにします。","Copri tutta la casa con i pezzi del cassetto.":"引き出しのピースで、家をぜんぶおおいます。","Ogni animale deve affacciarsi a una finestra: un pezzo che nasconderebbe un animale dietro il muro torna nel cassetto.":"どうぶつはみんな、窓から顔を出せるようにします。どうぶつがかべのうしろにかくれてしまうピースは、引き出しにもどります。","Una finestra può anche restare vuota.":"窓は、からっぽのままでもかまいません。","Conta una mossa ogni pezzo appoggiato sulla casa: il minimo è un pezzo, una mossa. Ogni livello ha una sola soluzione.":"家の上にピースを置くごとに1手と数えます。最少手数はピース1つにつき1手です。どのレベルも、答えは1つだけです。","Così un animale resta dietro il muro: prova in un altro posto.":"このままだと、どうぶつがかべのうしろにかくれちゃうよ。ほかの場所でやってみよう。"},"zh-Hant":{"tocco":"次","Come si gioca":"怎麼玩","Chiudi":"關閉","Media":"普通","sul letto":"床上","Mosse":"步數","mossa":"步","mosse":"步","I pezzi si trascinano così come sono: non si possono girare.":"拼塊照原本的方向拖動，不能旋轉。","Un pezzo già messo si può riprendere e spostare, o riportare nel cassetto.":"已經放好的拼塊可以再拿起來移動，或放回抽屜。","Il pezzo {c} va dove lampeggia l'arancione.":"{c}的拼塊要放在橘色閃爍的地方。","Così gli altri non ci stanno: togli il pezzo {c} e riprova.":"這樣其他拼塊放不進去：拿掉{c}的拼塊再試一次。","passi":"步","Livelli":"關卡","Minimo":"最少","Record":"紀錄","Comandi":"操作","Annulla":"復原","Ricomincia":"重來","Aiuto":"提示","Rigioca":"再玩一次","Livello successivo":"下一關","Principiante":"初級","Intermedio":"中級","Avanzato":"高級","Esperto":"專家","Maestro":"大師","livello {n} di {tot}":"第{n}關，共{tot}關","Risolto in {n} {w}: meno di così non si può.":"{n}{w}完成：不可能更少了。","Risolto in {n} {w}. Il minimo è {min}.":"{n}{w}完成。最少是{min}。","Risolto in {n} {w}, nuovo record. Il minimo è {min}.":"{n}{w}完成，新紀錄！最少是{min}。","Risolto in {n} {w}. Il tuo record è {rec}, il minimo è {min}.":"{n}{w}完成。你的紀錄是{rec}，最少是{min}。","Era l'ultimo livello.":"這是最後一關。","Scegli un livello":"選擇關卡","Livello {n}":"第{n}關","{a} su {b}":"{a}/{b}","Scegli da quale livello partire: sono tutti aperti.":"選擇從哪一關開始：所有關卡都開放。","Tutti i giochi":"所有遊戲","Minimo di {w}":"最少{w}數","Livello {n}, risolto":"第{n}關，已完成","{n} di {tot} risolti, {p} con il minimo.":"已完成{tot}關中的{n}關，其中{p}關完美過關。","Cucù":"躲貓貓","Tutti alla finestra!":"大家都到窗邊了！","Trascina i pezzi di muro sulla casa: ogni animale deve affacciarsi a una finestra.":"把牆壁拼塊拖到房子上：每隻動物都要從窗戶探出頭來。","Copri tutta la casa con i pezzi del cassetto.":"用抽屜裡的拼塊把整棟房子蓋滿。","Ogni animale deve affacciarsi a una finestra: un pezzo che nasconderebbe un animale dietro il muro torna nel cassetto.":"每隻動物都要從窗戶探出頭來：會把動物擋在牆後面的拼塊，會回到抽屜。","Una finestra può anche restare vuota.":"窗戶也可以空著。","Conta una mossa ogni pezzo appoggiato sulla casa: il minimo è un pezzo, una mossa. Ogni livello ha una sola soluzione.":"每把一塊拼塊放到房子上算一步：最少就是一塊一步。每一關只有一種解法。","Così un animale resta dietro il muro: prova in un altro posto.":"這樣會有動物被擋在牆後面：換個地方試試看。"},"zh-Hans":{"tocco":"次","Come si gioca":"怎么玩","Chiudi":"关闭","Media":"普通","sul letto":"床上","Mosse":"步数","mossa":"步","mosse":"步","I pezzi si trascinano così come sono: non si possono girare.":"拼块按原来的方向拖动，不能旋转。","Un pezzo già messo si può riprendere e spostare, o riportare nel cassetto.":"已经放好的拼块可以再拿起来移动，或放回抽屉。","Il pezzo {c} va dove lampeggia l'arancione.":"{c}的拼块要放在橙色闪烁的地方。","Così gli altri non ci stanno: togli il pezzo {c} e riprova.":"这样其他拼块放不进去：拿掉{c}的拼块再试一次。","passi":"步","Livelli":"关卡","Minimo":"最少","Record":"纪录","Comandi":"操作","Annulla":"撤销","Ricomincia":"重来","Aiuto":"提示","Rigioca":"再玩一次","Livello successivo":"下一关","Principiante":"初级","Intermedio":"中级","Avanzato":"高级","Esperto":"专家","Maestro":"大师","livello {n} di {tot}":"第{n}关，共{tot}关","Risolto in {n} {w}: meno di così non si può.":"{n}{w}完成：不可能更少了。","Risolto in {n} {w}. Il minimo è {min}.":"{n}{w}完成。最少是{min}。","Risolto in {n} {w}, nuovo record. Il minimo è {min}.":"{n}{w}完成，新纪录！最少是{min}。","Risolto in {n} {w}. Il tuo record è {rec}, il minimo è {min}.":"{n}{w}完成。你的纪录是{rec}，最少是{min}。","Era l'ultimo livello.":"这是最后一关。","Scegli un livello":"选择关卡","Livello {n}":"第{n}关","{a} su {b}":"{a}/{b}","Scegli da quale livello partire: sono tutti aperti.":"选择从哪一关开始：所有关卡都开放。","Tutti i giochi":"所有游戏","Minimo di {w}":"最少{w}数","Livello {n}, risolto":"第{n}关，已完成","{n} di {tot} risolti, {p} con il minimo.":"已完成{tot}关中的{n}关，其中{p}关完美通关。","Cucù":"躲猫猫","Tutti alla finestra!":"大家都到窗边了！","Trascina i pezzi di muro sulla casa: ogni animale deve affacciarsi a una finestra.":"把墙壁拼块拖到房子上：每只动物都要从窗户探出头来。","Copri tutta la casa con i pezzi del cassetto.":"用抽屉里的拼块把整栋房子盖满。","Ogni animale deve affacciarsi a una finestra: un pezzo che nasconderebbe un animale dietro il muro torna nel cassetto.":"每只动物都要从窗户探出头来：会把动物挡在墙后面的拼块，会回到抽屉。","Una finestra può anche restare vuota.":"窗户也可以空着。","Conta una mossa ogni pezzo appoggiato sulla casa: il minimo è un pezzo, una mossa. Ogni livello ha una sola soluzione.":"每把一块拼块放到房子上算一步：最少就是一块一步。每一关只有一种解法。","Così un animale resta dietro il muro: prova in un altro posto.":"这样会有动物被挡在墙后面：换个地方试试看。"}};</script>
+<script id="opzioni">
+/* Settings shared by the home screen and all the games, kept in localStorage under one key.
+   Games read them at every use, so a change on the home screen reaches a game as soon as it is opened. */
+window.OPZ = (function () {
+  'use strict';
+  var KEY = 'giocapensa.opzioni';
+  var DEF = { musica: true, suoni: true, voce: true, ui: 'auto', lingua: 'app', aiuto: 'attesa' };
+  var CODES = ['it', 'en', 'es', 'pt', 'fr', 'de', 'ja', 'zh-Hant', 'zh-Hans'];        // the same list as LINGUE in lingua.js
+  var val = {}, k;
+  for (k in DEF) val[k] = DEF[k];
+  try {
+    var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (raw && typeof raw === 'object') {
+      ['musica', 'suoni', 'voce'].forEach(function (n) { if (typeof raw[n] === 'boolean') val[n] = raw[n]; });
+      if (['app'].concat(CODES).indexOf(raw.lingua) >= 0) val.lingua = raw.lingua;
+      if (['auto'].concat(CODES).indexOf(raw.ui) >= 0) val.ui = raw.ui;
+      if (['subito', 'attesa', 'mai'].indexOf(raw.aiuto) >= 0) val.aiuto = raw.aiuto;
+    } else if (localStorage.getItem('giocapensa.musica') === '0') val.musica = false;      // the old music-only switch
+  } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(val)); } catch (e) {} }
+  return {
+    get: function (n) { return n === 'lingua' && val.lingua === 'app' ? (window.LANG || 'it') : val[n]; },   // «app»: the voice speaks the interface language
+    raw: function (n) { return val[n]; },
+    set: function (n, v) { if (!(n in DEF)) return; val[n] = v; save(); try { window.dispatchEvent(new CustomEvent('opz', { detail: { nome: n, valore: v } })); } catch (e) {} },
+    all: function () { var o = {}, q; for (q in val) o[q] = val[q]; return o; }
+  };
+})();
+
+</script>
+<script id="lingua">
+/* Interface language. «auto» follows the phone; the setting lives in OPZ ('ui': auto | one of LINGUE).
+   Nine languages: Italian (the source), English, Spanish, Portuguese, French, German, Japanese, Chinese (traditional and simplified).
+   In the code every visible text is written as L('italiano', 'English'), with placeholders {n} filled from a third argument:
+   L('livello {n} di {tot}', 'level {n} of {tot}', { n: 3, tot: 120 }). The other languages come from window.TESTI[lang][italian text],
+   which src/build.py puts in each page from src/lingue/<lang>.json (only the texts that page uses). In the markup an element with
+   data-en="…" gets the text of the current language; data-en-aria / data-en-title do the same for aria-label and title. */
+(function () {
+  'use strict';
+  var LINGUE = ['it', 'en', 'es', 'pt', 'fr', 'de', 'ja', 'zh-Hant', 'zh-Hans'];
+  var NOMI = { it: 'Italiano', en: 'English', es: 'Español', pt: 'Português', fr: 'Français', de: 'Deutsch', ja: '日本語', 'zh-Hant': '繁體中文', 'zh-Hans': '简体中文' };
+  var LOCALI = { it: 'it-IT', en: 'en-GB', es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', de: 'de-DE', ja: 'ja-JP', 'zh-Hant': 'zh-TW', 'zh-Hans': 'zh-CN' };
+  function fromTag(t) {                                     // 'pt-BR' → 'pt', 'zh-TW' → 'zh-Hant', 'nl' → null
+    t = String(t || '').toLowerCase();
+    if (/^zh/.test(t)) return /^zh[-_](hant|tw|hk|mo)/.test(t) ? 'zh-Hant' : 'zh-Hans';
+    var b = t.split(/[-_]/)[0];
+    return LINGUE.indexOf(b) >= 0 ? b : null;
+  }
+  function phone() {                                        // the first language of the phone that the app speaks, otherwise English
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    for (var i = 0; i < langs.length; i++) { var l = fromTag(langs[i]); if (l) return l; }
+    return 'en';
+  }
+  function pick() { var v = window.OPZ ? OPZ.get('ui') : 'auto'; return LINGUE.indexOf(v) >= 0 ? v : phone(); }
+  window.LINGUE = LINGUE; window.LINGUA_NOME = NOMI; window.LINGUA_TEL = phone; window.LINGUA_DA = fromTag;
+  window.LANG = pick();
+  window.LOCALE = LOCALI[window.LANG];
+  window.LOCALE_DI = function (lang) { return LOCALI[lang] || 'en-GB'; };
+  var T = window.TESTI || {}, miss = window.__mancanti = {};
+  function tr(lang, it, en) {
+    if (it == null || lang === 'it') return it;
+    if (lang === 'en') return en != null ? en : it;
+    var d = T[lang], t = d ? d[it] : null;
+    if (t != null) return t;
+    miss[lang + ' | ' + it] = 1;                            // the automatic check reads this
+    return en != null ? en : it;
+  }
+  function fill(s, v) { return v && s ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; }) : s; }
+  window.L = function (it, en, v) { return fill(tr(window.LANG, it, en), v); };
+  window.LT = function (lang, it, en, v) { return fill(tr(lang, it, en), v); };            // a given language (the voice of Stickers)
+  window.LP = function (o, lang) { return tr(lang || window.LANG, o.it, o.en); };          // an {it, en} pair from a table
+  window.TROVA = function (lang, key) { var d = T[lang]; return d && d[key] != null ? d[key] : null; };   // an optional entry, such as the German «auf dem Bett» ('sul letto#loc')
+  window.FRASI = function () {                              // sentences one after the other: with a space, without one in Japanese and Chinese
+    return Array.prototype.filter.call(arguments, Boolean).join(/^(ja|zh)/.test(window.LANG) ? '' : ' ');
+  };
+  window.PICK = function (o, lang) {                        // a value per language from a table {it: …, en: …, es: …}
+    lang = lang || window.LANG;
+    if (o[lang] != null) return o[lang];
+    if (/^zh/.test(lang) && o.zh != null) return o.zh;
+    return o.en != null ? o.en : o.it;
+  };
+  window.applyLang = function (root) {
+    if (window.LANG === 'it') return;
+    root = root || document;
+    function each(sel, f) { Array.prototype.forEach.call(root.querySelectorAll(sel), f); }
+    function keep(el, attr, now) { var k = el.getAttribute(attr); if (k == null) { k = now == null ? '' : now; el.setAttribute(attr, k); } return k; }   // the Italian original, so a second pass translates from it again
+    each('[data-en]', function (el) { el.textContent = tr(window.LANG, keep(el, 'data-it', el.textContent.trim()), el.getAttribute('data-en')); });
+    each('[data-en-aria]', function (el) { el.setAttribute('aria-label', tr(window.LANG, keep(el, 'data-it-aria', el.getAttribute('aria-label')), el.getAttribute('data-en-aria'))); });
+    each('[data-en-title]', function (el) { el.setAttribute('title', tr(window.LANG, keep(el, 'data-it-title', el.getAttribute('title')), el.getAttribute('data-en-title'))); });
+  };
+  document.documentElement.lang = window.LANG;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { window.applyLang(document); });
+  else window.applyLang(document);
+})();
+
+</script>
+<script id="tocco">
+/* On iPhone two quick taps zoom the page in, and the app ends up cut off at the edges.
+   The playing areas are driven by pointer events, not by clicks, so a second quick tap there
+   can be stopped without losing anything. Buttons and texts outside keep working as usual. */
+(function () {
+  'use strict';
+  var AREA = '.stage, .scene, .tray, .traywrap, .board', last = 0;
+  function inArea(el) { return !!(el && el.closest && el.closest(AREA)); }
+  document.addEventListener('touchend', function (e) {
+    var t = Date.now(), quick = t - last < 450; last = t;
+    if (quick && inArea(e.target) && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  ['gesturestart', 'gesturechange'].forEach(function (ev) {                    // and no pinch zoom over the board
+    document.addEventListener(ev, function (e) { if (inArea(e.target) && e.cancelable) e.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener('dblclick', function (e) { if (inArea(e.target) && e.cancelable) e.preventDefault(); }, { passive: false });
+})();
+
+</script>
+<script id="festa">
+/* A cheering dinosaur over every «well done» panel (with a gold star when the level was solved in the fewest moves),
+   and a soft confetti pattern behind the games. Shared by all pages; does nothing where there is no result panel. */
+(function () {
+  'use strict';
+  var INK = '#4A3B52';
+  var DINO = '<svg viewBox="0 0 150 124" aria-hidden="true">' +
+    '<ellipse cx="74" cy="117" rx="44" ry="6" fill="' + INK + '" opacity=".16"/>' +
+    '<g class="ch-tail"><path d="M40 92q-26 4-34-16q18 8 36 0Z" fill="#7CCB78" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/></g>' +
+    '<path d="M52 104v10h14v-10M80 104v10h14v-10" fill="#7CCB78" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
+    '<path d="M60 56l6-12 6 12M74 52l7-12 6 13M88 52l7-11 5 13" fill="#F59A3A" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
+    '<ellipse cx="74" cy="84" rx="36" ry="30" fill="#8DD68A" stroke="' + INK + '" stroke-width="4"/><ellipse cx="74" cy="92" rx="21" ry="16" fill="#DDF3CF"/>' +
+    '<g class="ch-arm l"><path d="M46 76q-14-8-18-26" fill="none" stroke="' + INK + '" stroke-width="12" stroke-linecap="round"/><path d="M46 76q-14-8-18-26" fill="none" stroke="#8DD68A" stroke-width="6" stroke-linecap="round"/></g>' +
+    '<g class="ch-arm r"><path d="M102 76q14-8 18-26" fill="none" stroke="' + INK + '" stroke-width="12" stroke-linecap="round"/><path d="M102 76q14-8 18-26" fill="none" stroke="#8DD68A" stroke-width="6" stroke-linecap="round"/></g>' +
+    '<ellipse cx="74" cy="44" rx="27" ry="23" fill="#8DD68A" stroke="' + INK + '" stroke-width="4"/>' +
+    '<path d="M60 40q5-6 10 0M78 40q5-6 10 0" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>' +
+    '<path d="M62 52q12 14 24 0Z" fill="#7A3B46" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/><circle cx="56" cy="51" r="4.5" fill="#FFB59A"/><circle cx="92" cy="51" r="4.5" fill="#FFB59A"/>' +
+    '<g class="ch-gold"><path d="M74 2l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2Z" fill="#FFD95A" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/></g>' +
+    '<g class="ch-dots"><circle cx="16" cy="30" r="4" fill="#EE5E4D"/><circle cx="134" cy="26" r="4" fill="#7DB7F7"/><rect x="24" y="10" width="7" height="10" rx="2" fill="#FFD95A" transform="rotate(20 27 15)"/><rect x="118" y="6" width="7" height="10" rx="2" fill="#8DD68A" transform="rotate(-20 121 11)"/></g></svg>';
+  var CSS = '.result .cheer{position:absolute; left:50%; top:-84px; width:118px; height:98px; margin-left:-59px; pointer-events:none; transform-origin:50% 100%}' +
+    '.result .cheer svg{width:100%; height:100%; overflow:visible}' +
+    '.result.show .cheer{animation:chHop 1.1s cubic-bezier(.3,1.5,.5,1) both, chBounce 1.6s ease-in-out 1.1s infinite}' +
+    '@keyframes chHop{0%{transform:translateY(60px) scale(.4); opacity:0}60%{opacity:1}100%{transform:none; opacity:1}}' +
+    '@keyframes chBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}' +
+    '.result .ch-arm{transform-box:fill-box; animation:chWave .5s ease-in-out infinite alternate}' +
+    '.result .ch-arm.l{transform-origin:100% 100%} .result .ch-arm.r{transform-origin:0 100%; animation-delay:-.25s}' +
+    '@keyframes chWave{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}' +
+    '.result .ch-tail{transform-box:fill-box; transform-origin:100% 50%; animation:chWave .7s ease-in-out infinite alternate}' +
+    '.result .ch-gold{display:none} .result .cheer.gold .ch-gold{display:inline; transform-box:fill-box; transform-origin:50% 50%; animation:chSpin 2.4s linear infinite}' +
+    '@keyframes chSpin{0%,100%{transform:rotate(-12deg) scale(1)}50%{transform:rotate(12deg) scale(1.12)}}' +
+    'body.festa-bg{background-image:radial-gradient(rgba(74,59,82,.055) 2px,transparent 2.6px),radial-gradient(rgba(255,196,90,.2) 3px,transparent 3.6px);background-size:36px 36px,58px 58px;background-position:0 0,18px 29px}' +
+    '@media (prefers-reduced-motion: reduce){.result .cheer,.result .ch-arm,.result .ch-tail,.result .cheer.gold .ch-gold{animation:none !important}}';
+  function setup() {
+    var res = document.getElementById('result'); if (!res || res.querySelector('.cheer')) return;
+    var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    document.body.classList.add('festa-bg');
+    var d = document.createElement('div'); d.className = 'cheer'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = DINO; res.insertBefore(d, res.firstChild);
+    var mo = new MutationObserver(function () {
+      if (!res.classList.contains('show')) return;
+      var gp = document.getElementById('resPerfect'); d.classList.toggle('gold', !!(gp && !gp.hidden && gp.offsetParent !== null));
+    });
+    mo.observe(res, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+})();
+
+</script>
+<script id="sound">
+/* Shared sound engine. Every effect is synthesised on the spot with Web Audio (no audio files): small "instruments"
+   (marimba, bell, pop, thud, whoosh, boing, bubbles, pad) played through a soft compressor and a little room reverb.
+   On iPhone Web Audio follows the ring/silent switch. Use: SFX.play('place', { i: 3 }) or SFX.play('drop', { note: 659.25 }). */
+window.SFX = (function () {
+  'use strict';
+  var AC = window.AudioContext || window.webkitAudioContext, ctx = null, dry = null, wet = null, noiseBuf = null, forced = null;
+  var PENTA = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3], MAJOR = [1, 9 / 8, 5 / 4, 4 / 3, 3 / 2, 5 / 3, 15 / 8];
+  function penta(i) { i = Math.max(0, i | 0); return 523.25 * PENTA[i % 5] * Math.pow(2, Math.floor(i / 5)); }
+  function major(i) { i = Math.max(0, i | 0); return 523.25 * MAJOR[i % 7] * Math.pow(2, Math.floor(i / 7)); }
+  function build(c) {
+    ctx = c;
+    var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 20; comp.ratio.value = 3.5; comp.attack.value = 0.003; comp.release.value = 0.2; comp.connect(ctx.destination);
+    dry = ctx.createGain(); dry.gain.value = 0.9; dry.connect(comp);
+    var n = Math.floor(ctx.sampleRate * 1.3), ir = ctx.createBuffer(2, n, ctx.sampleRate), ch, i, d;              // a small bright room, made of decaying noise
+    for (ch = 0; ch < 2; ch++) { d = ir.getChannelData(ch); for (i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2) * (i < 400 ? i / 400 : 1); }
+    var conv = ctx.createConvolver(); conv.buffer = ir; wet = ctx.createGain(); wet.gain.value = 0.5; wet.connect(conv); conv.connect(comp);
+    n = Math.floor(ctx.sampleRate * 0.7); noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate); d = noiseBuf.getChannelData(0); for (i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  }
+  var waiting = [];                                                              // sounds asked for while the audio was still asleep
+  function flush() {
+    if (!ctx || ctx.state !== 'running') return;
+    var now = Date.now(), q = waiting; waiting = [];
+    q.forEach(function (w) { if (now - w.t < 1200) { try { FX[w.n](ctx.currentTime + 0.012, w.o); } catch (e) {} } });
+  }
+  function ensure() {
+    try {
+      if (forced) { if (ctx !== forced) build(forced); return ctx; }
+      if (!AC) return null;
+      if (!ctx) { build(new AC()); if (ctx.addEventListener) ctx.addEventListener('statechange', flush); ctx.onstatechange = flush; }
+      if (ctx.state !== 'running' && ctx.resume) { var r = ctx.resume(); if (r && r.then) r.then(flush, function () {}); }
+      return ctx;
+    } catch (e) { return null; }
+  }
+  // iOS starts audio only from inside a touch or click, and only once a real sound has gone through: at every gesture
+  // wake the context and push a silent blip through it, until it is running.
+  function unlock() {
+    if (forced) return;
+    var c = ensure(); if (!c) return;
+    try { var s2 = c.createBufferSource(); s2.buffer = c.createBuffer(1, 1, 22050); s2.connect(c.destination); s2.start(0); } catch (e) {}
+    flush();
+  }
+  ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { if (!ctx || ctx.state !== 'running') unlock(); }, true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && ctx && ctx.state !== 'running') ensure(); });
+
+  function out(g, send) { g.connect(dry); if (send) { var s = ctx.createGain(); s.gain.value = send; g.connect(s); s.connect(wet); } }
+  function voice(type, f0, t, dur, peak, o) {
+    o = o || {}; var os = ctx.createOscillator(), g = ctx.createGain(); os.type = type; os.frequency.setValueAtTime(f0, t);
+    if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + (o.glide || dur));
+    if (o.vib) { var l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = o.vib; lg.gain.value = f0 * 0.05; l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + dur + 0.1); }
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + (o.attack || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    os.connect(g); out(g, o.send); os.start(t); os.stop(t + dur + 0.1);
+  }
+  function hiss(t, dur, peak, kind, f0, f1, q, send) {
+    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; s.loop = true;
+    f.type = kind; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur); f.Q.value = q || 0.8;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + Math.min(0.02, dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); out(g, send); s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.05);
+  }
+  /* instruments */
+  function marimba(t, f, v) { voice('sine', f, t, 0.42, v, { send: 0.5 }); voice('sine', f * 3.98, t, 0.1, v * 0.32); voice('triangle', f * 2, t, 0.2, v * 0.16); hiss(t, 0.02, v * 0.35, 'highpass', 2500); }
+  function bell(t, f, v, long) { var d = long ? 1.6 : 0.9; voice('sine', f, t, d, v, { send: 0.9 }); voice('sine', f * 2.76, t, d * 0.6, v * 0.4, { send: 0.9 }); voice('sine', f * 5.4, t, d * 0.35, v * 0.22, { send: 0.6 }); voice('sine', f * 8.93, t, d * 0.2, v * 0.1); }
+  function pop(t, f, v) { voice('sine', f * 1.9, t, 0.09, v, { to: f, glide: 0.06 }); }
+  function thud(t, v) { voice('sine', 170, t, 0.13, v, { to: 62 }); hiss(t, 0.05, v * 0.5, 'lowpass', 900, 250); }
+  function whoosh(t, dur, v, up) { hiss(t, dur, v, 'bandpass', up ? 500 : 2600, up ? 2600 : 450, 1.2, 0.3); }
+  function boing(t, v) { voice('sine', 300, t, 0.26, v, { to: 170, vib: 22, send: 0.2 }); voice('triangle', 150, t, 0.2, v * 0.4, { to: 95 }); }
+  function bubble(t, f, v) { voice('sine', f, t, 0.08, v, { to: f * 1.7, glide: 0.07, send: 0.4 }); }
+  function pad(t, f, dur, v) { voice('sine', f, t, dur, v, { attack: dur * 0.35, send: 0.9 }); voice('triangle', f * 2, t, dur, v * 0.2, { attack: dur * 0.4, send: 0.9 }); }
+
+  var FX = {
+    tap: function (t, o) { pop(t, o.note || 620, 0.42); },
+    page: function (t) { pop(t, 480, 0.4); hiss(t, 0.03, 0.2, 'highpass', 3000); },
+    pick: function (t, o) { pop(t, o.note || 520, 0.55); whoosh(t, 0.12, 0.16, true); },
+    place: function (t, o) { marimba(t, o.note || penta(o.i || 0), 0.36); thud(t, 0.34); },
+    drop: function (t, o) { thud(t, 0.4); marimba(t + 0.01, o.note || 523.25, 0.36); },
+    step: function (t, o) { thud(t, 0.3); voice('sine', penta([0, 2, 1, 3, 2, 4, 3, 1][(o.i || 0) % 8]) / 2, t, 0.14, 0.26, { send: 0.3 }); },          // soft feet, humming a little tune
+    turn: function (t, o) { hiss(t, 0.035, 0.5, 'highpass', 1800); voice('triangle', 880 + (o.i || 0) * 70, t + 0.015, 0.13, 0.3, { to: 660, send: 0.3 }); thud(t + 0.03, 0.3); },   // a ratchet click and a metal ping
+    water: function (t, o) { for (var k = 0; k < 6; k++) bubble(t + k * 0.055 + Math.random() * 0.02, 500 + k * 130 + Math.random() * 80, 0.13); bell(t + 0.3, penta(5 + (o.i || 0) % 4), 0.2); },
+    star: function (t) { bell(t, 1046.5, 0.2); bell(t + 0.09, 1568, 0.18); hiss(t, 0.25, 0.04, 'highpass', 6000, 9000, 1, 0.5); },
+    key: function (t) { bell(t, 784, 0.2); bell(t + 0.1, 1174.7, 0.16); hiss(t + 0.02, 0.03, 0.18, 'highpass', 3000); },
+    no: function (t) { boing(t, 0.6); },
+    back: function (t) { whoosh(t, 0.16, 0.24, false); pop(t + 0.03, 300, 0.4); },
+    done: function (t, o) { var f = o.note || 659.25; [1, 1.26, 1.5].forEach(function (r, k) { marimba(t + k * 0.075, f * r, 0.24); }); bell(t + 0.24, f * 2, 0.2); },
+    count: function (t, o) { var f = major(Math.max(0, (o.i || 1) - 1)); marimba(t, f, 0.42); bell(t, f * 2, 0.1); },                  // counting walks up the scale: do, re, mi…
+    react: function (t, o) { var f = o.note || 600; voice('triangle', f, t, 0.13, 0.34, { to: f * 1.5, send: 0.3 }); voice('triangle', f * 1.5, t + 0.13, 0.2, 0.3, { to: f * 1.25, vib: 9, send: 0.3 }); },
+    night: function (t) { [523.25, 392, 329.63].forEach(function (f, k) { pad(t + k * 0.16, f, 1.1, 0.12); }); bell(t + 0.5, 1318.5, 0.07, true); },
+    day: function (t) { [329.63, 392, 523.25, 659.25].forEach(function (f, k) { pad(t + k * 0.12, f, 0.9, 0.12); }); bell(t + 0.48, 1568, 0.08); },
+    applause: function (t) {                                     // many little claps, thickening and then thinning out
+      var n, k, when;
+      for (k = 0; k < 64; k++) { n = Math.random(); when = t + 0.04 + Math.pow(n, 0.6) * 1.7; hiss(when, 0.04 + Math.random() * 0.035, 0.3 + Math.random() * 0.25, 'bandpass', 1300 + Math.random() * 2200, null, 1.4, 0.35); }
+      hiss(t + 0.05, 1.8, 0.16, 'bandpass', 900, 1800, 0.6, 0.6);
+      voice('sine', 1760, t + 0.35, 0.5, 0.11, { to: 2350, glide: 0.18, vib: 7, send: 0.9 });               // a little whistle in the crowd
+    },
+    perfect: function (t, o) { FX.win(t, o); FX.applause(t + 0.55, o); },
+    win: function (t) {
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (f, k) { marimba(t + 0.12 + k * 0.1, f, 0.27); bell(t + 0.12 + k * 0.1, f * 2, 0.07); });
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f) { pad(t + 0.56, f, 1.5, 0.06); }); bell(t + 0.56, 2093, 0.13, true);
+      for (var k = 0; k < 7; k++) bell(t + 0.75 + k * 0.085, penta(7 + (k * 3) % 8), 0.06);                                          // a little shower of sparkles
+      hiss(t + 0.5, 0.9, 0.03, 'highpass', 5000, 9000, 1, 0.6);
+    }
+  };
+  function play(name, o) {
+    if (window.OPZ && !OPZ.get('suoni')) return;
+    var c = ensure(); if (!c || !FX[name]) return;
+    if (forced || c.state === 'running') { try { FX[name](c.currentTime + 0.012, o || {}); } catch (e) {} return; }   // forced = an offline context, used to measure the sounds
+    if (waiting.length < 6) waiting.push({ n: name, o: o || {}, t: Date.now() });  // still waking up: keep the sound and play it the moment it is awake
+    if (c.resume) { var r = c.resume(); if (r && r.then) r.then(flush, function () {}); }
+  }
+  return { play: play, penta: penta, major: major, names: Object.keys(FX), _use: function (c) { forced = c; ctx = null; } };
+})();
+
+</script>
+<script id="kit">
+/* Shared shell: header, counters, earned hint, level sheet, result panel, sounds, progress. A game plugs in with Kit.start({...}). */
+window.Kit = (function () {
+  'use strict';
+  var INK = '#4A3B52', $ = function (id) { return document.getElementById(id); };
+  var TIERS = [{ name: L('Principiante', 'Beginner'), color: '#8DD68A' }, { name: L('Intermedio', 'Intermediate'), color: '#FFD95A' }, { name: L('Avanzato', 'Advanced'), color: '#7DB7F7' }, { name: L('Esperto', 'Expert'), color: '#F59A3A' }, { name: L('Maestro', 'Master'), color: '#EE5E4D' }];
+  var cfg, data = { best: {}, last: 0 }, level = 0, won = false, statusDefault = true, N = 0, PER = 24;
+  var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function now() { return Date.now(); }
+  function persist() { try { localStorage.setItem(cfg.key, JSON.stringify(data)); } catch (e) {} }
+
+  // sounds: src/shared/sound.js. A game asks by name — tap, pick, place, back, no, step, star, key, turn, water, done, win — with an optional index for the pitch
+  function tone() {}
+  function sfx(kind, n) { var S = window.SFX; if (S) S.play({ good: 'place', bad: 'no' }[kind] || kind, typeof n === 'number' ? { i: n } : {}); }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+  function k(w) { return ' stroke="' + INK + '" stroke-width="' + (w == null ? 5 : w) + '" stroke-linejoin="round" stroke-linecap="round"'; }
+  function star(cx, cy, rad, f, sw) {
+    var d = '', i, a, rr;
+    for (i = 0; i < 10; i++) { a = -Math.PI / 2 + i * Math.PI / 5; rr = i % 2 ? rad * 0.47 : rad; d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1); }
+    return '<path d="' + d + 'Z" fill="' + (f || '#FFD95A') + '"' + k(sw == null ? 4 : sw) + '/>';
+  }
+  function sparkle(layer, x, y, size) {
+    if (calm || !layer) return;
+    var h = '', i, a, cols = ['#FFD95A', '#F59A3A', '#7DB7F7', '#8DD68A'], s = size || 17;
+    for (i = 0; i < 8; i++) { a = i * 0.785 + 0.3; h += '<g class="spark" style="--dx:' + (Math.cos(a) * s * 5.6).toFixed(0) + 'px;--dy:' + (Math.sin(a) * s * 5.6).toFixed(0) + 'px">' + star(x, y, s, cols[i % 4], 3.5) + '</g>'; }
+    layer.insertAdjacentHTML('beforeend', '<g>' + h + '</g>');
+    var g = layer.lastElementChild; setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 800);
+  }
+  function confetti(layer, W, H) {
+    if (calm || !layer) return;
+    var h = '', cols = ['#EE5E4D', '#FFD95A', '#7DB7F7', '#8DD68A', '#4FC3C7', '#F59A3A', '#4C8FE0'], i;
+    for (i = 0; i < 56; i++) { var w = 10 + Math.random() * 11; h += '<rect class="conf" x="' + (Math.random() * W).toFixed(0) + '" y="-50" width="' + w.toFixed(0) + '" height="' + (w * 1.5).toFixed(0) + '" rx="3" fill="' + cols[i % cols.length] + '" style="--x:' + ((Math.random() - 0.5) * W * 0.4).toFixed(0) + 'px;--y:' + (H + 160) + 'px;--r:' + ((Math.random() * 900 - 450) | 0) + 'deg;--t:' + (1.9 + Math.random() * 1.7).toFixed(2) + 's;--dl:' + (Math.random() * 0.8).toFixed(2) + 's"/>'; }
+    layer.insertAdjacentHTML('beforeend', '<g>' + h + '</g>'); var g = layer.lastElementChild; setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 4600);
+  }
+  function tween(ms, fn, done) {
+    if (calm || ms <= 0) { fn(1); if (done) done(); return; }
+    var t0 = performance.now();
+    (function step(t) { var q = Math.min(1, Math.max(0, (t - t0) / ms)); fn(q); if (q < 1) requestAnimationFrame(step); else if (done) done(); })(t0);
+  }
+
+  function solvedCount() { return Object.keys(data.best).length; }
+  function setStatus(t) { statusDefault = !t; $('status').textContent = t || (solvedCount() === 0 && cfg.moves() === 0 ? cfg.intro : ''); }
+  function tierOf(i) { return TIERS[Math.min(TIERS.length - 1, Math.floor(i / PER))]; }
+  function changed(keepStatus) {
+    $('statMoves').textContent = cfg.moves(); $('statMin').textContent = cfg.minOf(level); $('statBest').textContent = data.best[level + 1] || '–';
+    $('btnUndo').disabled = won || !cfg.canUndo(); $('btnReset').disabled = !won && cfg.moves() === 0;
+    if (!keepStatus && statusDefault) setStatus('');
+    gateTick();
+  }
+  function load(i) {
+    level = Math.max(0, Math.min(N - 1, i)); data.last = level; persist(); won = false; hideResult();
+    var t = tierOf(level), app = $('app'); app.style.setProperty('--tier', t.color); app.style.setProperty('--tier-ink', INK);
+    $('badge').textContent = level + 1; $('tierName').textContent = t.name; $('lvOf').textContent = L('livello {n} di {tot}', 'level {n} of {tot}', { n: level + 1, tot: N });
+    var msg = cfg.load(level); setStatus(msg || ''); gateReset(FIRST); changed();   // a game may greet the level with its own hint text
+  }
+
+  /* the hint is earned: 40 s on the level or 8 moves, then 30 s or 6 moves after each use */
+  var FIRST = { s: 40, moves: 8 }, AGAIN = { s: 30, moves: 6 }, gate = { acc: 0, t0: 0, base: 0, need: FIRST, timer: 0 };
+  function gateSeconds() { return gate.acc + (gate.t0 ? (now() - gate.t0) / 1000 : 0); }
+  function gateReset(need) { gate.acc = 0; gate.t0 = document.hidden ? 0 : now(); gate.base = cfg.moves(); gate.need = need; clearInterval(gate.timer); gate.timer = setInterval(gateTick, 250); gateTick(); }
+  function hintMode() { return window.OPZ ? OPZ.get('aiuto') : 'attesa'; }
+  function gateProgress() { if (hintMode() === 'subito') return 1; if (hintMode() === 'mai') return 0; return Math.max(Math.min(1, gateSeconds() / gate.need.s), Math.min(1, Math.max(0, cfg.moves() - gate.base) / gate.need.moves)); }
+  function gateTick() {
+    var p = gateProgress(), btn = $('btnHint'), show = !won && hintMode() === 'attesa' && p < 1;
+    btn.hidden = hintMode() === 'mai'; btn.disabled = won || p < 1; btn.classList.toggle('waiting', show);
+    if (show) $('ringFill').setAttribute('stroke-dashoffset', (188.5 * (1 - p)).toFixed(1)); else { clearInterval(gate.timer); gate.timer = 0; }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { gate.acc = gateSeconds(); gate.t0 = 0; } else if (!gate.t0) gate.t0 = now(); });
+
+  function win() {
+    if (won) return; won = true; clearInterval(gate.timer); gate.timer = 0;
+    var moves = cfg.moves(), min = cfg.minOf(level), prev = data.best[level + 1], w = cfg.word || [L('mossa', 'move'), L('mosse', 'moves')];
+    if (!prev || moves < prev) data.best[level + 1] = moves;
+    data.last = Math.min(N - 1, level + 1); persist(); changed(true);
+    var perfect = moves <= min, text;
+    sfx(perfect ? 'perfect' : 'win'); buzz(perfect ? [12, 60, 18, 60, 22] : [12, 60, 18]);
+    var v = { n: moves, w: moves === 1 ? w[0] : w[1], min: min, rec: prev };
+    if (perfect) text = L('Risolto in {n} {w}: meno di così non si può.', 'Solved in {n} {w}: it cannot be done in fewer.', v);
+    else if (!prev) text = L('Risolto in {n} {w}. Il minimo è {min}.', 'Solved in {n} {w}. The best possible is {min}.', v);
+    else if (moves < prev) text = L('Risolto in {n} {w}, nuovo record. Il minimo è {min}.', 'Solved in {n} {w}, a new record. The best possible is {min}.', v);
+    else text = L('Risolto in {n} {w}. Il tuo record è {rec}, il minimo è {min}.', 'Solved in {n} {w}. Your record is {rec}, the best possible is {min}.', v);
+    var last = level >= N - 1;
+    $('resTitle').textContent = cfg.winTitle; $('resPerfect').hidden = !perfect; $('resPerfectTxt').textContent = L('Minimo di {w}', 'Fewest {w}', { w: w[1] });
+    $('resText').textContent = FRASI(text, last ? L("Era l'ultimo livello.", 'That was the last level.') : ''); $('btnNext').textContent = last ? L('Scegli un livello', 'Choose a level') : L('Livello successivo', 'Next level');
+    statusDefault = false; $('status').textContent = '';
+    setTimeout(function () { if (won) { var r = $('result'); r.hidden = false; void r.offsetWidth; r.classList.add('show'); $('controls').style.visibility = 'hidden'; } }, calm ? 200 : (cfg.winDelay || 1200));
+  }
+  function hideResult() { var r = $('result'); r.classList.remove('show'); r.hidden = true; $('controls').style.visibility = ''; }
+
+  function openDlg(d) { if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', ''); }
+  function closeDlg(d) { if (d.close) { if (d.open) d.close(); } else d.removeAttribute('open'); }
+  function buildSheet() {
+    var html = '', ti, i;
+    for (ti = 0; ti * PER < N; ti++) {
+      var t = TIERS[Math.min(ti, TIERS.length - 1)], from = ti * PER, to = Math.min(N, from + PER);
+      html += '<section class="tier" style="--tier:' + t.color + ';--tier-ink:' + INK + '"><h3><i></i>' + t.name + '<small>' + (from + 1) + '–' + to + '</small><em data-count="' + ti + '"></em></h3><div class="cells">';
+      for (i = from; i < to; i++) html += '<button class="lv" type="button" data-level="' + i + '">' + (i + 1) + '</button>';
+      html += '</div></section>';
+    }
+    if (cfg.sheetTop) html = cfg.sheetTop() + html;
+    html += '<section class="rules"><h3>' + L('Come si gioca', 'How to play') + '</h3><ul>' + cfg.rules.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul></section>';
+    $('sheetBody').innerHTML = html;
+    $('sheetBody').addEventListener('click', function (e) {
+      var j = e.target.closest ? e.target.closest('[data-jump]') : null;
+      if (j) { var a = +j.getAttribute('data-jump'), z = +j.getAttribute('data-to'), go = a; for (var q = a; q < z; q++) if (!data.best[q + 1]) { go = q; break; } load(go); closeDlg($('sheet')); return; }   // the first level of that kind not yet solved
+      var b = e.target.closest ? e.target.closest('.lv') : null; if (!b) return; load(+b.getAttribute('data-level')); closeDlg($('sheet'));
+    });
+  }
+  function openSheet() {
+    var counts = {}, perfect = 0, sh = $('sheet');
+    Array.prototype.forEach.call(sh.querySelectorAll('.lv'), function (b) {
+      var i = +b.getAttribute('data-level'), mine = data.best[i + 1], min = cfg.minOf(i), ti = Math.floor(i / PER);
+      b.classList.toggle('done', !!mine); b.classList.toggle('perfect', !!mine && mine <= min); b.classList.toggle('current', i === level);
+      if (mine) { counts[ti] = (counts[ti] || 0) + 1; if (mine <= min) perfect++; }
+      b.setAttribute('aria-label', mine ? L('Livello {n}, risolto', 'Level {n}, solved', { n: i + 1 }) : L('Livello {n}', 'Level {n}', { n: i + 1 }));
+    });
+    Array.prototype.forEach.call(sh.querySelectorAll('[data-count]'), function (el) { var ti = +el.getAttribute('data-count'); el.textContent = L('{a} su {b}', '{a} of {b}', { a: counts[ti] || 0, b: Math.min(PER, N - ti * PER) }); });
+    var n = solvedCount();
+    $('sheetSummary').textContent = n === 0 ? L('Scegli da quale livello partire: sono tutti aperti.', 'Pick any level to start: they are all open.') : L('{n} di {tot} risolti, {p} con il minimo.', '{n} of {tot} solved, {p} in the fewest moves.', { n: n, tot: N, p: perfect });
+    openDlg(sh); var cur = sh.querySelector('.lv.current'); if (cur) { try { cur.scrollIntoView({ block: 'center' }); } catch (e) {} }
+  }
+
+  function start(c) {
+    cfg = c; N = c.count; PER = c.perTier || 24;
+    try {
+      var saved = JSON.parse(localStorage.getItem(cfg.key) || 'null');
+      if (saved && typeof saved === 'object') {
+        if (saved.best && typeof saved.best === 'object') Object.keys(saved.best).forEach(function (q) { var n = +saved.best[q]; if (isFinite(n) && n > 0) data.best[q] = Math.floor(n); });
+        if (typeof saved.last === 'number' && saved.last >= 0) data.last = Math.floor(saved.last);
+      }
+    } catch (e) {}
+    $('lblMoves').textContent = c.moveLabel || L('Mosse', 'Moves');
+    if (window.KIT_HOME) { $('btnHome').hidden = false; $('btnHome').setAttribute('href', window.KIT_HOME); }
+    $('btnUndo').addEventListener('click', function () { if (!won && cfg.canUndo()) { cfg.clearHint(); cfg.undo(); setStatus(''); } });
+    $('btnReset').addEventListener('click', function () { load(level); });
+    $('btnHint').addEventListener('click', function () { if (won || gateProgress() < 1) return; cfg.clearHint(); var t = cfg.hint(); if (t) { gateReset(AGAIN); setStatus(t); } });
+    $('btnLevels').addEventListener('click', openSheet);
+    $('btnCloseSheet').addEventListener('click', function () { closeDlg($('sheet')); });
+    $('btnAgain').addEventListener('click', function () { load(level); });
+    $('btnNext').addEventListener('click', function () { if (level >= N - 1) { hideResult(); openSheet(); } else load(level + 1); });
+    buildSheet(); load(Math.min(data.last, N - 1));
+  }
+  return { start: start, changed: changed, win: win, status: setStatus, sfx: sfx, tone: tone, buzz: buzz, sparkle: sparkle, confetti: confetti, star: star, tween: tween, k: k, INK: INK, calm: calm, isWon: function () { return won; } };
+})();
+
+</script>
+<script id="logic">
+/* Cucù rules (no DOM): a house made of rooms, some with an animal inside, and wall pieces that keep their orientation.
+   Some cells of a piece are windows. The whole house gets covered, and a room with an animal can only be covered by a window:
+   so in the end every animal looks out. A small exact-cover solver gives the hints and counts the solutions. */
+(function (root) {
+  'use strict';
+  // level: { w, h, g: 'aA/Bb' (one letter per room = the piece that covers it in the solution, lowercase where that cell is a window), a: 'x./.x' (x = an animal), m: pieces }
+  function parse(L) {
+    var rows = L.g.split('/'), ar = L.a.split('/'), by = {}, animal = [], n = 0, x, y, ch, k;
+    for (y = 0; y < L.h; y++) {
+      animal.push([]);
+      for (x = 0; x < L.w; x++) { ch = rows[y].charAt(x); k = ch.toUpperCase(); (by[k] = by[k] || []).push([x, y, ch !== k]); animal[y].push(ar[y].charAt(x) === 'x'); if (animal[y][x]) n++; }
+    }
+    var pieces = Object.keys(by).sort().map(function (key, i) {
+      var cs = by[key], mx = Math.min.apply(null, cs.map(function (c) { return c[0]; })), my = Math.min.apply(null, cs.map(function (c) { return c[1]; }));
+      var rel = cs.map(function (c) { return [c[0] - mx, c[1] - my]; }), win = cs.map(function (c) { return c[2]; });
+      return { id: i, cells: rel, win: win, pw: Math.max.apply(null, rel.map(function (c) { return c[0]; })) + 1, ph: Math.max.apply(null, rel.map(function (c) { return c[1]; })) + 1, home: [mx, my],
+        sig: rel.map(function (c, q) { return c[0] + ',' + c[1] + (win[q] ? 'o' : '#'); }).join(' ') };          // two pieces with the same signature are interchangeable
+    });
+    return { w: L.w, h: L.h, animal: animal, animals: n, pieces: pieces, min: L.m };
+  }
+  function grid(G, placed, skip) {                                // -1 empty room, n = the piece that covers it
+    var occ = [], y, x;
+    for (y = 0; y < G.h; y++) { occ.push([]); for (x = 0; x < G.w; x++) occ[y].push(-1); }
+    placed.forEach(function (pos, i) { if (pos && i !== skip) G.pieces[i].cells.forEach(function (c) { occ[pos[1] + c[1]][pos[0] + c[0]] = i; }); });
+    return occ;
+  }
+  function fits(G, occ, piece, x, y) {                            // inside the house and on empty rooms only
+    for (var k = 0; k < piece.cells.length; k++) { var cx = x + piece.cells[k][0], cy = y + piece.cells[k][1]; if (cx < 0 || cy < 0 || cx >= G.w || cy >= G.h || occ[cy][cx] !== -1) return false; }
+    return true;
+  }
+  function hidden(G, piece, x, y) {                               // the animals that would end up behind the wall
+    var out = [], k, cx, cy;
+    for (k = 0; k < piece.cells.length; k++) { cx = x + piece.cells[k][0]; cy = y + piece.cells[k][1]; if (!piece.win[k] && cy >= 0 && cy < G.h && cx >= 0 && cx < G.w && G.animal[cy][cx]) out.push([cx, cy]); }
+    return out;
+  }
+  function seen(G, piece, x, y) {                                 // the animals that would look out of its windows
+    var out = [], k, cx, cy;
+    for (k = 0; k < piece.cells.length; k++) { cx = x + piece.cells[k][0]; cy = y + piece.cells[k][1]; if (piece.win[k] && cy >= 0 && cy < G.h && cx >= 0 && cx < G.w && G.animal[cy][cx]) out.push([cx, cy]); }
+    return out;
+  }
+  function ok(G, occ, piece, x, y) { return fits(G, occ, piece, x, y) && hidden(G, piece, x, y).length === 0; }
+  // every way to finish from what is on the board: fn(positions) is called for each one, and stops the search by returning true
+  function search(G, placed, fn) {
+    var occ = grid(G, placed), pos = placed.slice();
+    function rec() {
+      var x, y, tx = -1, ty = -1, i, j, k, dup;
+      for (y = 0; y < G.h && tx < 0; y++) for (x = 0; x < G.w; x++) if (occ[y][x] === -1) { tx = x; ty = y; break; }
+      if (tx < 0) return pos.every(function (p) { return !!p; }) ? fn(pos) : false;
+      for (i = 0; i < G.pieces.length; i++) {
+        if (pos[i]) continue; var p = G.pieces[i];
+        for (dup = false, j = 0; j < i; j++) if (!pos[j] && G.pieces[j].sig === p.sig) { dup = true; break; }
+        if (dup) continue;                                        // a twin not yet used comes first: the same picture is not counted twice
+        for (k = 0; k < p.cells.length; k++) {
+          var ox = tx - p.cells[k][0], oy = ty - p.cells[k][1]; if (!ok(G, occ, p, ox, oy)) continue;
+          p.cells.forEach(function (c) { occ[oy + c[1]][ox + c[0]] = i; }); pos[i] = [ox, oy];
+          if (rec()) return true;
+          p.cells.forEach(function (c) { occ[oy + c[1]][ox + c[0]] = -1; }); pos[i] = null;
+        }
+      }
+      return false;
+    }
+    return rec();
+  }
+  function valid(G, placed) {                                     // nothing overlapping, nothing outside, no animal behind a wall
+    var occ = grid(G, G.pieces.map(function () { return null; })), i, p, pos;
+    for (i = 0; i < G.pieces.length; i++) { pos = placed[i]; if (!pos) continue; p = G.pieces[i]; if (!ok(G, occ, p, pos[0], pos[1])) return false; p.cells.forEach(function (c) { occ[pos[1] + c[1]][pos[0] + c[0]] = i; }); }
+    return true;
+  }
+  // complete the current placement: positions for every piece, or null when what is on the board cannot be finished
+  function solve(G, placed) { var out = null; if (!valid(G, placed)) return null; search(G, placed, function (pos) { out = pos.slice(); return true; }); return out; }
+  function count(G, cap) { var n = 0; search(G, G.pieces.map(function () { return null; }), function () { n++; return n >= (cap || 2); }); return n; }   // how many different solutions (stops at cap)
+  root.CU = { parse: parse, grid: grid, fits: fits, hidden: hidden, seen: seen, ok: ok, valid: valid, solve: solve, count: count };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script id="levels">
+window.GAME_LEVELS = [{"w":2,"h":1,"g":"ab","a":"xx","m":2},{"w":2,"h":1,"g":"Ab","a":".x","m":2},{"w":2,"h":1,"g":"bA","a":"x.","m":2},{"w":3,"h":1,"g":"AaB","a":".x.","m":2},{"w":3,"h":1,"g":"AAb","a":"..x","m":2},{"w":3,"h":1,"g":"aAB","a":"x..","m":2},{"w":3,"h":1,"g":"bBa","a":"x.x","m":2},{"w":2,"h":2,"g":"AB/ab","a":"../xx","m":2},{"w":2,"h":2,"g":"bA/Ba","a":"x./.x","m":2},{"w":2,"h":2,"g":"BA/bA","a":"../x.","m":2},{"w":2,"h":2,"g":"bA/ba","a":"x./xx","m":2},{"w":2,"h":2,"g":"CB/aa","a":"../xx","m":3},{"w":2,"h":2,"g":"aB/cb","a":"x./xx","m":3},{"w":2,"h":2,"g":"Ab/cc","a":".x/xx","m":3},{"w":2,"h":2,"g":"aC/ab","a":"x./xx","m":3},{"w":3,"h":2,"g":"AAb/AbB","a":"..x/.x.","m":2},{"w":3,"h":2,"g":"BBa/bbA","a":"..x/xx.","m":2},{"w":3,"h":2,"g":"bbA/BAa","a":"xx./..x","m":2},{"w":3,"h":2,"g":"bBB/aaA","a":"x../xx.","m":2},{"w":3,"h":2,"g":"CcA/BaA","a":".x./.x.","m":3},{"w":3,"h":2,"g":"aaB/CCb","a":"xx./..x","m":3},{"w":3,"h":2,"g":"bcC/BBA","a":"xx./...","m":3},{"w":3,"h":2,"g":"cCC/BaA","a":"x../.x.","m":3},{"w":3,"h":2,"g":"AAA/bCc","a":".../x.x","m":3},{"w":2,"h":3,"g":"cC/bA/Ba","a":"x./x./.x","m":3},{"w":2,"h":3,"g":"AB/aB/cC","a":"../x./x.","m":3},{"w":2,"h":3,"g":"CC/Cb/ab","a":"../.x/xx","m":3},{"w":2,"h":3,"g":"bB/bC/aC","a":"x./x./x.","m":3},{"w":3,"h":3,"g":"bBb/AaC/AcC","a":"x.x/.x./.x.","m":3},{"w":3,"h":3,"g":"ABb/acB/ACc","a":"..x/xx./..x","m":3},{"w":3,"h":3,"g":"AAa/cCB/cbB","a":"..x/x../xx.","m":3},{"w":3,"h":3,"g":"CcB/CAB/aAB","a":".x./.../x..","m":3},{"w":3,"h":3,"g":"BBA/CbA/cca","a":".../.x./xxx","m":3},{"w":3,"h":3,"g":"cCC/BAC/bAa","a":"x../.../x.x","m":3},{"w":3,"h":3,"g":"bBD/CdD/caA","a":"x../.x./xx.","m":4},{"w":3,"h":3,"g":"dDA/cBa/CbB","a":"x../x.x/.x.","m":4},{"w":3,"h":3,"g":"DDc/BbC/BAa","a":"..x/.x./..x","m":4},{"w":3,"h":3,"g":"ddD/CCb/cAA","a":"xx./..x/x..","m":4},{"w":3,"h":3,"g":"aCC/bBc/DdD","a":"x../x.x/.x.","m":4},{"w":3,"h":3,"g":"CCD/cBd/abD","a":".../x.x/xx.","m":4},{"w":3,"h":3,"g":"dBB/DbC/aCc","a":"x../.x./x.x","m":4},{"w":3,"h":3,"g":"cCb/dDA/DaA","a":"x.x/x../.x.","m":4},{"w":4,"h":2,"g":"DBBa/Ddbc","a":"...x/.xxx","m":4},{"w":4,"h":2,"g":"aCBb/dcCB","a":"x..x/xx..","m":4},{"w":4,"h":2,"g":"dcCB/DaBb","a":"xx../.x.x","m":4},{"w":4,"h":2,"g":"bDda/cCDA","a":"x.xx/x...","m":4},{"w":4,"h":2,"g":"cCDd/aBbD","a":"x..x/x.x.","m":4},{"w":4,"h":2,"g":"ddcB/DAAb","a":"xxx./...x","m":4},{"w":3,"h":3,"g":"dCc/DcA/BbA","a":"x../.x./.x.","m":4},{"w":3,"h":3,"g":"cCa/BdA/bDD","a":"x.x/.x./...","m":4},{"w":3,"h":3,"g":"CaA/Ccb/DdB","a":".../.xx/.x.","m":4},{"w":3,"h":3,"g":"ADD/adb/cCB","a":".../xx./x..","m":4},{"w":3,"h":3,"g":"DcC/dCB/aAb","a":".../.../x.x","m":4},{"w":3,"h":3,"g":"dBb/DBC/Aac","a":"..x/.../..x","m":4},{"w":4,"h":3,"g":"bbAA/BDcA/ddCC","a":"xx../..x./xx..","m":4},{"w":4,"h":3,"g":"ACCC/abBD/ABdD","a":"..../xx../..x.","m":4},{"w":4,"h":3,"g":"ADdc/abDC/ABBC","a":"..xx/xx../....","m":4},{"w":4,"h":3,"g":"DAaA/dDCc/bbBC","a":"..x./x..x/xx..","m":4},{"w":4,"h":3,"g":"cCDD/CABd/aAbB","a":"x.../...x/x.x.","m":4},{"w":4,"h":3,"g":"aACc/DBBC/ddBb","a":"x..x/..../xx.x","m":4},{"w":4,"h":3,"g":"AaBb/EEDc/eDdC","a":".x.x/...x/x.x.","m":5},{"w":4,"h":3,"g":"bBCc/AaAE/dDEE","a":"x..x/.x../x...","m":5},{"w":4,"h":3,"g":"BdeE/BdcC/AaAC","a":".xx./.xx./.x..","m":5},{"w":4,"h":3,"g":"CAAE/cDee/CDBb","a":"..../x.xx/...x","m":5},{"w":4,"h":3,"g":"DDda/BCCA/bceE","a":"..xx/..../xxx.","m":5},{"w":4,"h":3,"g":"cCAa/DDBE/DbBe","a":"x..x/..../.x.x","m":5},{"w":3,"h":4,"g":"dBB/DCC/eAa/eEa","a":"x../.../x.x/x.x","m":5},{"w":3,"h":4,"g":"cBb/CAB/DaE/dEE","a":"x.x/.../.x./x..","m":5},{"w":3,"h":4,"g":"EDD/Eed/BCc/BaA","a":".../.xx/..x/.x.","m":5},{"w":3,"h":4,"g":"eaA/EEB/cDB/Cdb","a":"xx./.../x../.xx","m":5},{"w":3,"h":4,"g":"cbB/CCB/deA/DeA","a":"xx./.../xx./.x.","m":5},{"w":3,"h":4,"g":"EEb/eBB/DCC/dAa","a":"..x/x../.../x.x","m":5},{"w":4,"h":3,"g":"aaeB/DEEB/DCCc","a":"x.x./..../...x","m":5},{"w":4,"h":3,"g":"EBbD/ecBd/ECAa","a":"..x./xx.x/....","m":5},{"w":4,"h":3,"g":"EEeC/DaAc/DdBB","a":"..../.x.x/.x..","m":5},{"w":4,"h":3,"g":"CdBb/cDBA/eeAa","a":"...x/x.../x..x","m":5},{"w":4,"h":3,"g":"BbaA/DBCc/DEEe","a":"..x./...x/...x","m":5},{"w":4,"h":3,"g":"BBbE/dAEe/DaCc","a":"..x./..../.x.x","m":5},{"w":4,"h":4,"g":"aAbB/cCCd/eCDD/EEED","a":"x.x./x..x/x.../....","m":5},{"w":4,"h":4,"g":"cDdE/CCBE/AAbB/aabB","a":"x.x./..../..x./xxx.","m":5},{"w":4,"h":4,"g":"AAeE/abBE/dDDC/dCCc","a":"..x./xx../x.../x..x","m":5},{"w":4,"h":4,"g":"dDDa/DEAA/ceAA/CebB","a":"x..x/..../xx../.xx.","m":5},{"w":4,"h":4,"g":"CbBE/CcBE/AdDE/aADD","a":".x../.x../.x../x...","m":5},{"w":4,"h":4,"g":"aAbb/ECCD/EECD/eEcD","a":"x.xx/..../..../x.x.","m":5},{"w":4,"h":4,"g":"cCcF/DdFf/EDbA/eBBA","a":"x.x./.x.x/..x./x...","m":6},{"w":4,"h":4,"g":"CBbb/cDDd/CCaF/EeAF","a":"..xx/x..x/..x./.x..","m":6},{"w":4,"h":4,"g":"eBFF/EbFc/AaDC/ADdC","a":"x.../.x.x/.x../..x.","m":6},{"w":4,"h":4,"g":"aBBc/ABDC/AEdd/EeFf","a":"x..x/..../..xx/.x.x","m":6},{"w":4,"h":4,"g":"AABc/aDbC/EdBC/eEfF","a":"...x/x.x./.x../x.x.","m":6},{"w":4,"h":4,"g":"eEFF/DDFf/ADbb/aACC","a":"x.../...x/..xx/x...","m":6},{"w":5,"h":3,"g":"bBCcE/Fadce/FADDE","a":"x..x./.xxxx/.....","m":6},{"w":5,"h":3,"g":"FaAaB/fDEEb/dDCcB","a":".x.x./x...x/x..x.","m":6},{"w":5,"h":3,"g":"fFdDC/FbEec/BBaAC","a":"x.x../.x.xx/..x..","m":6},{"w":5,"h":3,"g":"DdAFF/eeaAC/bBBCc","a":".x.../xxx../x...x","m":6},{"w":5,"h":3,"g":"FfFbb/EAAcC/EaDdC","a":".x.xx/...x./.x.x.","m":6},{"w":5,"h":3,"g":"BBbFf/DdDFe/CCAaE","a":"..x.x/.x..x/...x.","m":6},{"w":4,"h":4,"g":"bdDD/BbEc/aeEC/AAFF","a":"x.../.x.x/xx../....","m":6},{"w":4,"h":4,"g":"fFFE/DaAe/DCcb/DcBB","a":"x.../...x/..x./.x..","m":6},{"w":4,"h":4,"g":"afFE/AACe/dDCE/BbCc","a":"x.../...x/x.../.x..","m":6},{"w":4,"h":4,"g":"dDEe/DFFF/BbaA/bBCC","a":"...x/..../.xx./x...","m":6},{"w":4,"h":4,"g":"cCBa/CbBA/DffA/dDEE","a":"x..x/.x../.x../x...","m":6},{"w":4,"h":4,"g":"AdDb/AaDB/efFB/ECcB","a":".x.x/.x../..../..x.","m":6},{"w":5,"h":4,"g":"EeeEA/CEBfa/cCBFA/cCBDd","a":".xx../...xx/x..../x...x","m":6},{"w":5,"h":4,"g":"BDeEC/bDDEc/fFFEC/faAAC","a":"..x../x...x/x..../xx...","m":6},{"w":5,"h":4,"g":"AfbbB/aFDDD/CcCDd/EEEEe","a":".xxx./x..../.x..x/....x","m":6},{"w":5,"h":4,"g":"bBDDD/AaFFe/AfFCE/ACCcE","a":"x..../.x..x/.x.../...x.","m":6},{"w":5,"h":4,"g":"eFfaA/EFFaA/DcBBB/DCcbB","a":"x.xx./...x./.x.../..xx.","m":6},{"w":5,"h":4,"g":"EEefF/EEAAa/CCBbd/CcCBd","a":"..xx./....x/...xx/.x..x","m":6},{"w":5,"h":4,"g":"bBCCA/fBCca/fdEEa/FdDEE","a":"x..../x...x/x...x/.x...","m":6},{"w":5,"h":4,"g":"dDDbB/CCFBa/eFFfa/EEEAA","a":"x..../....x/x..xx/.....","m":6},{"w":5,"h":4,"g":"aAcCB/AACBB/Ddcbb/FFEEe","a":"..x../...../.xxxx/....x","m":6},{"w":5,"h":4,"g":"AABBb/AaAfC/EeEFC/EEddc","a":"...../.x.x./.x.../..x.x","m":6},{"w":5,"h":4,"g":"AACCc/ABbCC/aBEDd/fFEeD","a":"....x/..x../x...x/x....","m":6},{"w":5,"h":4,"g":"CCcCe/DFFfE/dDDAA/bBBaA","a":"..x../...x./...../x..x.","m":6},{"w":5,"h":4,"g":"ABBFf/ABFFc/DBEcC/ddEeE","a":"....x/....x/...../.x.x.","m":6},{"w":5,"h":4,"g":"BBBBF/AAaBf/dDAEE/DdcCC","a":"...../..x.x/...../.xx..","m":6},{"w":5,"h":4,"g":"bDfEe/BDFCc/BaFCC/BAAAa","a":"x.x.x/....x/.x.../.....","m":6},{"w":5,"h":4,"g":"CFFEe/CFfdD/cAAAD/CBBbb","a":"....x/..x../x..../....x","m":6},{"w":5,"h":4,"g":"fEcca/FeCAA/BBBDD/bBdDD","a":"x.xx./.x.../...../..x..","m":6},{"w":5,"h":4,"g":"EEbBB/EeEBB/FdCAA/FdcCa","a":"..x../...../...../.xx.x","m":6}];
+</script>
+<script id="game">
+(function () {
+  'use strict';
+  var RAW = window.GAME_LEVELS, CU = window.CU, K = window.Kit, INK = K.INK, scene = document.getElementById('scene');
+  var COL = [['#FF9383', '#EE5E4D', '#C7402F'], ['#FFE98A', '#FFD95A', '#E8B52E'], ['#A9D3FF', '#7DB7F7', '#5791DB'], ['#B4ECAE', '#8DD68A', '#62B660'], ['#A6ECE6', '#4FC3C7', '#2E9AA1'], ['#FFC894', '#F2A65A', '#D98535']];
+  var CNAME = PICK({ it: ['rosso', 'giallo', 'blu', 'verde', 'turchese', 'arancione'], en: ['red', 'yellow', 'blue', 'green', 'turquoise', 'orange'],
+    es: ['roja', 'amarilla', 'azul', 'verde', 'turquesa', 'naranja'], pt: ['vermelha', 'amarela', 'azul', 'verde', 'turquesa', 'laranja'], fr: ['rouge', 'jaune', 'bleue', 'verte', 'turquoise', 'orange'],
+    de: ['rote', 'gelbe', 'blaue', 'grüne', 'türkise', 'orange'], ja: ['赤い', '黄色い', '青い', '緑の', '水色の', 'オレンジの'], 'zh-Hant': ['紅色', '黃色', '藍色', '綠色', '藍綠色', '橘色'], 'zh-Hans': ['红色', '黄色', '蓝色', '绿色', '蓝绿色', '橙色'] });
+  var G, placed, hist, slots, els, ans, W, H, bx, by, S = 0.58, drag = null, piecesG, ghostG, fxG, roofG;
+  function k(w) { return K.k(w); }
+  function dot(x, y, r, f) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (f || INK) + '"/>'; }
+
+  /* ---- the animals: original drawings, a head and shoulders that fit a round window. (0,0) is the middle of the room. ---- */
+  function eyes(y, g, d) { return '<g class="blink" style="--d:' + d + 's"><ellipse cx="' + (-g) + '" cy="' + y + '" rx="4.2" ry="5.2" fill="' + INK + '"/><ellipse cx="' + g + '" cy="' + y + '" rx="4.2" ry="5.2" fill="' + INK + '"/>' + dot(-g + 1.5, y - 1.9, 1.6, '#fff') + dot(g + 1.5, y - 1.9, 1.6, '#fff') + '</g>'; }
+  function cheeks(y, g) { return dot(-g, y, 5.6, '#FFB59A') + dot(g, y, 5.6, '#FFB59A'); }
+  function mouth(y, w) {                                         // m1 a smile, m3 wide open (at the window), mw a small worried «oh»
+    return '<path class="m1" d="M' + (-w) + ' ' + y + 'q' + w + ' ' + (w * 0.95).toFixed(1) + ' ' + (2 * w) + ' 0" fill="none"' + k(3.2) + '/>' +
+      '<path class="m3" d="M' + (-w - 1.5) + ' ' + (y - 1) + 'h' + (2 * w + 3) + 'q-1 ' + (w + 4) + ' ' + (-w - 1.5) + ' ' + (w + 4) + 't' + (-w - 1.5) + ' ' + (-w - 4) + 'Z" fill="#7A3B46"' + k(3) + '/>' +
+      '<ellipse class="mw" cx="0" cy="' + (y + 3) + '" rx="3.4" ry="4.2" fill="#7A3B46"' + k(2.6) + '/>';
+  }
+  function torso(f, belly) { return '<path d="M-18 44v-7a18 15 0 0 1 36 0v7Z" fill="' + f + '"' + k(4.5) + '/>' + (belly ? '<path d="M-9 44v-4a9 9 0 0 1 18 0v4Z" fill="' + belly + '"/>' : ''); }
+  function both(s) { return s + '<g transform="scale(-1,1)">' + s + '</g>'; }   // the same on the left and on the right
+  var ANIMALS = [
+    function (d) {   // cat
+      return torso('#F2A65A', '#FFE3C2') + both('<path d="M-25 -9L-23 -35L-4 -23Z" fill="#F2A65A"' + k(4.5) + '/><path d="M-19.5 -16L-19 -27L-10.5 -21Z" fill="#FFC9B0"/>') +
+        '<ellipse cx="0" cy="0" rx="27" ry="23" fill="#F2A65A"' + k(4.5) + '/><path d="M-7 -21v7M0 -22.5v9M7 -21v7" fill="none" stroke="#D98535" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="0" cy="9.5" rx="11" ry="8" fill="#FFF1DC"/>' +
+        eyes(-3, 10.5, d) + cheeks(6, 19.5) + '<path d="M-3.4 3.5h6.8l-3.4 4.2Z" fill="#E8846A"' + k(2) + '/>' + both('<path d="M-15.5 9h-12M-15.5 13l-11 4" fill="none" stroke="' + INK + '" stroke-width="2" stroke-linecap="round" opacity=".5"/>') + mouth(10.5, 5);
+    },
+    function (d) {   // dog
+      return torso('#F6DDB0', '#FFF8EC') + '<ellipse cx="0" cy="0" rx="26" ry="23" fill="#F6DDB0"' + k(4.5) + '/><ellipse cx="-10.5" cy="-4" rx="9.5" ry="10.5" fill="#DDAE7C"/>' +
+        both('<path d="M-21 -17q-15 1 -13 22q2 11 9 7q6 -4 4 -15Z" fill="#A9744A"' + k(4.5) + '/>') + '<ellipse cx="0" cy="10.5" rx="13" ry="10" fill="#FFF8EC"/>' +
+        eyes(-4, 10.5, d) + cheeks(7, 20) + '<ellipse cx="0" cy="4.5" rx="5.5" ry="4" fill="' + INK + '"/>' + dot(-1.6, 3.4, 1.3, '#fff') + mouth(11.5, 5);
+    },
+    function (d) {   // rabbit
+      return torso('#FFFFFF', '') + both('<ellipse cx="-11" cy="-29" rx="7.5" ry="16" fill="#fff"' + k(4.5) + ' transform="rotate(-9 -11 -29)"/><ellipse cx="-11" cy="-28" rx="3.2" ry="10.5" fill="#FFC9B0" transform="rotate(-9 -11 -29)"/>') +
+        '<ellipse cx="0" cy="3" rx="24" ry="21" fill="#fff"' + k(4.5) + '/>' + eyes(0, 9.5, d) + cheeks(9.5, 17) + '<path d="M-3 6h6l-3 3.6Z" fill="#F08A8A"' + k(1.8) + '/>' +
+        '<rect class="m1" x="-2.8" y="14" width="5.6" height="5.5" rx="1.3" fill="#fff"' + k(1.8) + '/>' + mouth(11.5, 4.5);
+    },
+    function (d) {   // bear
+      return torso('#C08A57', '#F1D5AE') + both('<circle cx="-19" cy="-18.5" r="9.5" fill="#C08A57"' + k(4.5) + '/><circle cx="-19" cy="-18.5" r="4.5" fill="#F1D5AE"/>') +
+        '<ellipse cx="0" cy="0" rx="27" ry="24" fill="#C08A57"' + k(4.5) + '/><ellipse cx="0" cy="9.5" rx="12.5" ry="9.5" fill="#F1D5AE"/>' + eyes(-4, 10.5, d) + cheeks(6.5, 20) +
+        '<ellipse cx="0" cy="4.5" rx="5" ry="3.6" fill="' + INK + '"/>' + dot(-1.5, 3.6, 1.2, '#fff') + mouth(11, 4.5);
+    },
+    function (d) {   // frog
+      return torso('#8DD68A', '#DDF3CF') + both('<circle cx="-13" cy="-15" r="11.5" fill="#8DD68A"' + k(4.5) + '/>') + '<ellipse cx="0" cy="4" rx="28" ry="20" fill="#8DD68A"' + k(4.5) + '/>' +
+        both('<circle cx="-13" cy="-15" r="8.5" fill="#8DD68A"/><circle cx="-13" cy="-16" r="7" fill="#fff"' + k(3) + '/>') +
+        '<g class="blink" style="--d:' + d + 's">' + dot(-12, -15.5, 3.8) + dot(14, -15.5, 3.8) + dot(-10.8, -16.8, 1.3, '#fff') + dot(15.2, -16.8, 1.3, '#fff') + '</g>' + dot(-3.5, 1, 1.5) + dot(3.5, 1, 1.5) + cheeks(9, 20) + mouth(8, 9);
+    },
+    function (d) {   // chick
+      return torso('#FFD95A', '') + '<path d="M-3 -22q-7 -9 -1 -14q0 6 4 6q-1 -7 5 -9q1 9 -2 17Z" fill="#FFD95A"' + k(3.6) + '/><circle cx="0" cy="1" r="25" fill="#FFD95A"' + k(4.5) + '/>' + eyes(-4, 10.5, d) + cheeks(5.5, 19) +
+        '<path class="m1" d="M-7.5 6l7.5 -4.5l7.5 4.5l-7.5 6Z" fill="#F59A3A"' + k(3) + '/><g class="m3"><path d="M-8 4.5l8 -5l8 5Z" fill="#F59A3A"' + k(3) + '/><path d="M-6.5 8h13l-6.5 7.5Z" fill="#F59A3A"' + k(3) + '/></g>' +
+        '<path class="mw" d="M-5 7l5 -3.5l5 3.5l-5 4Z" fill="#F59A3A"' + k(3) + '/>';
+    },
+    function (d) {   // panda
+      return torso('#5A4A63', '#fff') + both('<circle cx="-19" cy="-18.5" r="9.5" fill="#5A4A63"' + k(4.5) + '/>') + '<ellipse cx="0" cy="0" rx="27" ry="24" fill="#fff"' + k(4.5) + '/>' +
+        both('<ellipse cx="-10.5" cy="-3" rx="7.5" ry="9.5" fill="#5A4A63" transform="rotate(18 -10.5 -3)"/>') + '<g class="blink" style="--d:' + d + 's">' + dot(-10, -3.5, 3.4, '#fff') + dot(10, -3.5, 3.4, '#fff') + dot(-9.4, -3.3, 1.7) + dot(10.6, -3.3, 1.7) + '</g>' +
+        cheeks(8, 20) + '<ellipse cx="0" cy="5.5" rx="4.6" ry="3.3" fill="' + INK + '"/>' + mouth(11, 4.5);
+    },
+    function (d) {   // lion
+      var m = '', m2 = '', i, a, q;                              // the mane: a ring of tufts, outlined as one shape
+      for (i = 0; i < 12; i++) { a = i * Math.PI / 6; q = 'cx="' + (Math.cos(a) * 21).toFixed(1) + '" cy="' + (Math.sin(a) * 21 - 1).toFixed(1) + '"'; m += '<circle ' + q + ' r="9.5" fill="#F2872E"' + k(4) + '/>'; m2 += '<circle ' + q + ' r="7.6" fill="#F2872E"/>'; }
+      return torso('#FFD27A', '#FFF1DC') + m + m2 + '<circle cx="0" cy="-1" r="21" fill="#F2872E"/><circle cx="0" cy="0" r="19.5" fill="#FFD27A"' + k(4.5) + '/><ellipse cx="0" cy="8" rx="9.5" ry="7" fill="#FFF1DC"/>' +
+        eyes(-3.5, 8, d) + cheeks(5, 14.5) + '<path d="M-3.6 2.5h7.2l-3.6 4.2Z" fill="#B5651D"' + k(2) + '/>' + mouth(9, 4);
+    },
+    function (d) {   // mouse
+      return torso('#C9CCD6', '#F4F4F8') + both('<circle cx="-21" cy="-15" r="12.5" fill="#C9CCD6"' + k(4.5) + '/><circle cx="-21" cy="-15" r="7" fill="#FFC9B0"/>') + '<ellipse cx="0" cy="2" rx="23" ry="21" fill="#C9CCD6"' + k(4.5) + '/>' +
+        eyes(-1, 9, d) + cheeks(9, 16.5) + '<circle cx="0" cy="7" r="3.4" fill="#F08A8A"' + k(1.8) + '/>' + both('<path d="M-13 9h-12M-13 12.5l-11 3.5" fill="none" stroke="' + INK + '" stroke-width="2" stroke-linecap="round" opacity=".5"/>') +
+        '<rect class="m1" x="-2.8" y="14.5" width="5.6" height="5" rx="1.3" fill="#fff"' + k(1.8) + '/>' + mouth(12, 4);
+    },
+    function (d) {   // penguin
+      return torso('#4C6FB5', '#fff') + '<circle cx="0" cy="0" r="25" fill="#4C6FB5"' + k(4.5) + '/><path d="M0 -8q-7 -8 -14 -2q-7 7 -2 17q5 10 16 12q11 -2 16 -12q5 -10 -2 -17q-7 -6 -14 2Z" fill="#fff"/>' + eyes(-1, 9, d) + cheeks(8.5, 15.5) +
+        '<path class="m1" d="M-6 5h12l-6 7Z" fill="#F59A3A"' + k(2.8) + '/><g class="m3"><path d="M-7 3.5h14l-7 4Z" fill="#F59A3A"' + k(2.8) + '/><path d="M-5.5 9.5h11l-5.5 6Z" fill="#F59A3A"' + k(2.8) + '/></g><path class="mw" d="M-4.5 5.5h9l-4.5 5.5Z" fill="#F59A3A"' + k(2.8) + '/>';
+    },
+    function (d) {   // little dinosaur
+      return torso('#5FBF6A', '#D6F2C9') + '<path d="M-15 -19l5 -13l8 9ZM-3 -23l5 -13l7 11ZM10 -21l7 -11l4 13Z" fill="#F59A3A"' + k(3.4) + '/><rect x="-26" y="-22" width="52" height="45" rx="21" fill="#5FBF6A"' + k(4.5) + '/>' +
+        '<ellipse cx="0" cy="11" rx="15" ry="8.5" fill="#8FD98E"/>' + eyes(-5, 11, d) + cheeks(5.5, 20.5) + dot(-3.5, 3.5, 1.5) + dot(3.5, 3.5, 1.5) + mouth(9.5, 7);
+    }
+  ];
+
+  function defs() {
+    var s = '<defs><linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BDE3F8"/><stop offset="1" stop-color="#E9F6FD"/></linearGradient>' +
+      '<linearGradient id="gGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9E091"/><stop offset="1" stop-color="#9CD27B"/></linearGradient>' +
+      '<linearGradient id="gRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F58372"/><stop offset="1" stop-color="#DB5241"/></linearGradient>' +
+      '<linearGradient id="gRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2B07A"/><stop offset="1" stop-color="#B57E48"/></linearGradient>' +
+      '<linearGradient id="gFelt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5E6C8"/><stop offset="1" stop-color="#FFF6E2"/></linearGradient>';
+    COL.forEach(function (c, i) { s += '<linearGradient id="gp' + i + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset=".55" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient>'; });
+    return s + '</defs>';
+  }
+  function hole(x, y, r) { return 'M' + (x + 50 + r) + ' ' + (y + 50) + 'a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0Z'; }
+  // a piece of wall: bricks where it is solid, a round window where the animals can look out
+  function art(p) {
+    var has = {}, hit = '', pad = '', body = '', sil = '', edge = '', hi = '', lo = '', inner = '', deco = '', ci = p.id % COL.length;
+    p.cells.forEach(function (c) { has[c[0] + ',' + c[1]] = 1; });
+    p.cells.forEach(function (c, q) {
+      var x = c[0] * 100, y = c[1] * 100, up = has[c[0] + ',' + (c[1] - 1)], dn = has[c[0] + ',' + (c[1] + 1)], lf = has[(c[0] - 1) + ',' + c[1]], rt = has[(c[0] + 1) + ',' + c[1]], win = p.win[q];
+      hit += '<rect x="' + x + '" y="' + y + '" width="100" height="100"/>'; pad += '<rect x="' + (x - 16) + '" y="' + (y - 16) + '" width="132" height="132" rx="20"/>';
+      body += '<path d="M' + (x - 0.5) + ' ' + (y - 0.5) + 'h101v101h-101Z' + (win ? hole(x, y, 38) : '') + '" fill="url(#gp' + ci + ')" fill-rule="evenodd"/>';
+      sil += '<path d="M' + x + ' ' + y + 'h100v100h-100Z' + (win ? hole(x, y, 36) : '') + '"/>';
+      if (win) deco += '<circle cx="' + (x + 50) + '" cy="' + (y + 50) + '" r="39.75" fill="none" stroke="#FFF7E4" stroke-width="9.5"/><circle cx="' + (x + 50) + '" cy="' + (y + 50) + '" r="44.5" fill="none" stroke="' + INK + '" stroke-width="4"/>' +
+        '<circle cx="' + (x + 50) + '" cy="' + (y + 50) + '" r="35" fill="none" stroke="' + INK + '" stroke-width="4.5"/><path d="M' + (x + 23) + ' ' + (y + 41) + 'a28 28 0 0 1 14 -17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/>';
+      else deco += '<path d="M' + (x + 20) + ' ' + (y + 37) + 'h25M' + (x + 57) + ' ' + (y + 37) + 'h23M' + (x + 33) + ' ' + (y + 64) + 'h34" fill="none" stroke="#000" stroke-opacity=".13" stroke-width="8" stroke-linecap="round"/>' +
+        '<ellipse cx="' + (x + 27) + '" cy="' + (y + 19) + '" rx="13" ry="6" fill="#fff" opacity=".5" transform="rotate(-20 ' + (x + 27) + ' ' + (y + 19) + ')"/>';
+      if (!up) { edge += 'M' + x + ' ' + y + 'h100'; hi += 'M' + (x + (lf ? 0 : 11)) + ' ' + (y + 11) + 'H' + (x + (rt ? 100 : 89)); } else inner += 'M' + (x + 18) + ' ' + y + 'h64';
+      if (!dn) { edge += 'M' + x + ' ' + (y + 100) + 'h100'; lo += 'M' + (x + (lf ? 0 : 11)) + ' ' + (y + 89) + 'H' + (x + (rt ? 100 : 89)); }
+      if (!lf) { edge += 'M' + x + ' ' + y + 'v100'; hi += 'M' + (x + 11) + ' ' + (y + (up ? 0 : 11)) + 'V' + (y + (dn ? 100 : 89)); } else inner += 'M' + x + ' ' + (y + 18) + 'v64';
+      if (!rt) { edge += 'M' + (x + 100) + ' ' + y + 'v100'; lo += 'M' + (x + 89) + ' ' + (y + (up ? 0 : 11)) + 'V' + (y + (dn ? 100 : 89)); }
+    });
+    return '<g class="pad" fill="#fff" fill-opacity="0">' + pad + '</g><g fill="#fff" fill-opacity="0">' + hit + '</g><g class="shadowp" fill="#3A2410" fill-rule="evenodd">' + sil + '</g>' + body +   // pad: in the drawer a piece can be grabbed a little outside its edge, and through its window
+      '<path d="' + inner + '" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="5" stroke-linecap="round"/><path d="' + hi + '" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="6" stroke-linecap="round"/><path d="' + lo + '" fill="none" stroke="#000" stroke-opacity=".15" stroke-width="6" stroke-linecap="round"/>' +
+      deco + '<g class="flash" fill="#fff" fill-rule="evenodd">' + sil + '</g><path d="' + edge + '" fill="none"' + k(9) + '/>';
+  }
+  function setT(i, x, y, s) { var e = els[i]; e._x = x; e._y = y; e._s = s; e.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ') scale(' + s.toFixed(3) + ')'); }
+  function home(i) { return placed[i] ? [bx + placed[i][0] * 100, by + placed[i][1] * 100, 1] : [slots[i][0], slots[i][1], S]; }
+  function glide(i, ms, done) { var e = els[i], t = home(i), x0 = e._x, y0 = e._y, s0 = e._s; e.classList.toggle('placed', !!placed[i]); K.tween(ms, function (q) { var k2 = q * q * (3 - 2 * q); setT(i, x0 + (t[0] - x0) * k2, y0 + (t[1] - y0) * k2, s0 + (t[2] - s0) * k2); }, done); }
+  function paint() {                                              // who is at a window now
+    var occ = CU.grid(G, placed);
+    Object.keys(ans).forEach(function (key) { var c = key.split(','); ans[key].classList.toggle('seen', occ[+c[1]][+c[0]] !== -1); });
+  }
+  function calm() { Object.keys(ans).forEach(function (key) { ans[key].classList.remove('worry'); }); }
+
+  function load(n) {
+    G = CU.parse(RAW[n]); placed = G.pieces.map(function () { return null; }); hist = []; drag = null;
+    W = G.w * 100 + 200; bx = (W - G.w * 100) / 2;
+    var rh = 62 + G.w * 9, ay = 40, ey = ay + rh, hw = G.w * 100, hh = G.h * 100; by = ey + 12;
+    var order = G.pieces.map(function (p, i) { return i; }), r = n * 7 + 3, i, j, t;
+    for (i = order.length - 1; i > 0; i--) { r = (r * 1103515245 + 12345) % 2147483648; j = r % (i + 1); t = order[i]; order[i] = order[j]; order[j] = t; }
+    var rows = [[]], roww = [0], y = by + hh + 112, maxw = W - 132, cells = 0, tall = 1; slots = [];            // the pieces wait in the drawer, row by row, each row centred
+    G.pieces.forEach(function (p) { cells += p.pw; tall = Math.max(tall, p.ph); });
+    S = Math.max(0.58, Math.min(0.8, (maxw - 30 * (G.pieces.length - 1)) / (cells * 100), 2.1 / tall));   // few pieces: bigger in the drawer, easier to grab
+    order.forEach(function (pi) { var pw = G.pieces[pi].pw * 100 * S, q = rows.length - 1; if (rows[q].length && roww[q] + 30 + pw > maxw) { rows.push([]); roww.push(0); q++; } roww[q] += (rows[q].length ? 30 : 0) + pw; rows[q].push(pi); });
+    rows.forEach(function (row, q) {
+      var x = (W - roww[q]) / 2, rowH = 0;
+      row.forEach(function (pi) { var p = G.pieces[pi]; slots[pi] = [x, y]; x += p.pw * 100 * S + 30; rowH = Math.max(rowH, p.ph * 100 * S); });
+      row.forEach(function (pi) { slots[pi][1] = y + (rowH - G.pieces[pi].ph * 100 * S) / 2; });
+      y += rowH + 28;
+    });
+    var trayTop = by + hh + 70, trayBot = y - 28 + 42, ground = by + hh - 8; H = trayBot + 40;
+    scene.setAttribute('viewBox', '0 0 ' + W + ' ' + H); scene.style.setProperty('--scene-bg', '#A7D785');
+    var s = defs() + '<rect x="-3000" y="-3000" width="9000" height="' + (3000 + ground) + '" fill="url(#gSky)"/>', cx, cy, k2;
+    s += '<g class="sun"><g class="sunr">'; for (k2 = 0; k2 < 8; k2++) s += '<path d="M46 15v-9" fill="none" stroke="#F2B63A" stroke-width="5.5" stroke-linecap="round" transform="rotate(' + (k2 * 45) + ' 46 46)"/>';
+    s += '</g><circle cx="46" cy="46" r="20" fill="#FFD95A"' + k(5) + '/></g>';
+    s += '<g class="drift" style="--w:' + W + 'px;--bt:58s;--bd:-20s"><path d="M0 96a17 17 0 0 1 22 -20a23 23 0 0 1 43 4a16 16 0 0 1 9 30h-66a15 15 0 0 1 -8 -14Z" fill="#fff" opacity=".9"/></g>' +
+      '<g class="drift" style="--w:' + W + 'px;--bt:83s;--bd:-61s"><path d="M0 44a13 13 0 0 1 17 -15a18 18 0 0 1 33 3a12 12 0 0 1 7 23h-51a11 11 0 0 1 -6 -11Z" fill="#fff" opacity=".75"/></g>';
+    s += '<rect x="-3000" y="' + ground + '" width="9000" height="6000" fill="url(#gGrass)"/><path d="M-3000 ' + ground + 'h9000" stroke="#7FBF63" stroke-width="5" opacity=".7"/>';
+    for (k2 = 0; k2 < 9; k2++) { var tx = 22 + (k2 * 211 + n * 37) % (W - 44), ty = ground + 20 + (k2 * 53) % 34; if (tx > bx - 60 && tx < bx + hw + 60) continue; s += '<path d="M' + tx + ' ' + ty + 'q-2 -10 -7 -13M' + tx + ' ' + ty + 'q0 -12 2 -16M' + tx + ' ' + ty + 'q3 -9 8 -11" fill="none" stroke="#6FB257" stroke-width="3.5" stroke-linecap="round"/>'; }
+    // the house: chimney, roof, the wooden frame and its rooms
+    var chx = W / 2 + hw * 0.24 + 20, chy = ay + (chx - W / 2) * (rh / (hw / 2 + 46));
+    s += '<g class="world"><g id="roofG" class="roofg">' + [0, 1, 2].map(function (q) { return '<circle class="puff" style="--d:' + (-q * 1.2) + 's" cx="' + (chx + 15) + '" cy="' + (chy - 44) + '" r="11" fill="#fff" opacity="0"/>'; }).join('') +
+      '<rect x="' + chx + '" y="' + (chy - 34) + '" width="30" height="62" rx="5" fill="#C9744F"' + k(5) + '/><rect x="' + (chx - 6) + '" y="' + (chy - 40) + '" width="42" height="14" rx="6" fill="#E08A62"' + k(5) + '/>' +
+      '<path d="M' + (bx - 46) + ' ' + ey + 'L' + (W / 2) + ' ' + ay + 'L' + (bx + hw + 46) + ' ' + ey + 'Z" fill="url(#gRoof)"' + k(6) + '/>' +
+      '<path d="M' + (bx - 18) + ' ' + (ey - 12) + 'L' + (W / 2 - 4) + ' ' + (ay + 14) + '" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".4"/>' +
+      '<circle cx="' + (W / 2) + '" cy="' + (ay + rh * 0.6) + '" r="' + (rh * 0.17).toFixed(1) + '" fill="#FFE9BE"' + k(5) + '/><path d="M' + (W / 2) + ' ' + (ay + rh * 0.43).toFixed(1) + 'v' + (rh * 0.34).toFixed(1) + 'M' + (W / 2 - rh * 0.17).toFixed(1) + ' ' + (ay + rh * 0.6) + 'h' + (rh * 0.34).toFixed(1) + '" fill="none"' + k(4) + '/></g>';
+    s += '<rect x="' + (bx - 10) + '" y="' + (by - 4) + '" width="' + (hw + 28) + '" height="' + (hh + 22) + '" rx="20" fill="#3A2410" opacity=".2"/>' +
+      '<rect x="' + (bx - 14) + '" y="' + (by - 14) + '" width="' + (hw + 28) + '" height="' + (hh + 28) + '" rx="20" fill="#9A7654"' + k(5) + '/>';
+    for (cy = 0; cy < G.h; cy++) for (cx = 0; cx < G.w; cx++) {
+      var sx = bx + cx * 100, sy = by + cy * 100;
+      s += '<rect x="' + (sx + 3) + '" y="' + (sy + 3) + '" width="94" height="94" rx="13" fill="' + ((cx + cy) % 2 ? '#FFE9C4' : '#FFF3DA') + '"/>' +
+        '<path d="M' + (sx + 3) + ' ' + (sy + 76) + 'h94v8a13 13 0 0 1 -13 13h-68a13 13 0 0 1 -13 -13Z" fill="#E9C48C"/><path d="M' + (sx + 3) + ' ' + (sy + 76) + 'h94" stroke="#D2A76C" stroke-width="4"/>';
+    }
+    // who lives here
+    var kinds = ANIMALS.map(function (a, q) { return q; }); r = n * 13 + 5;
+    for (i = kinds.length - 1; i > 0; i--) { r = (r * 1103515245 + 12345) % 2147483648; j = r % (i + 1); t = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t; }
+    s += '<g id="ghostG"></g><g id="animG">'; j = 0;                 // the coloured shadow of the held piece lies on the floor, behind the animals
+    for (cy = 0; cy < G.h; cy++) for (cx = 0; cx < G.w; cx++) if (G.animal[cy][cx]) {
+      s += '<g class="an" data-c="' + cx + ',' + cy + '" transform="translate(' + (bx + cx * 100 + 50) + ',' + (by + cy * 100 + 50) + ')" style="--d:' + (-j * 0.8) + 's;--pd:' + (j * 0.08) + 's"><g class="az"><g class="ai">' + ANIMALS[kinds[j % kinds.length]]((-j * 1.3).toFixed(1)) + '</g></g></g>'; j++;
+    }
+    s += '</g>';
+    // the drawer
+    s += '<rect x="30" y="' + (trayTop + 10) + '" width="' + (W - 60) + '" height="' + (trayBot - trayTop) + '" rx="32" fill="#3A2410" opacity=".22"/><rect x="26" y="' + trayTop + '" width="' + (W - 52) + '" height="' + (trayBot - trayTop) + '" rx="32" fill="url(#gRim)"' + k(5) + '/>' +
+      '<rect x="44" y="' + (trayTop + 18) + '" width="' + (W - 88) + '" height="' + (trayBot - trayTop - 36) + '" rx="20" fill="url(#gFelt)"' + k(4) + '/><path d="M56 ' + (trayBot - 34) + 'V' + (trayTop + 44) + 'a12 12 0 0 1 12 -12H' + (W - 70) + '" fill="none" stroke="#B58A52" stroke-width="5" stroke-linecap="round" opacity=".25"/>';
+    s += '<clipPath id="bclip"><rect x="' + bx + '" y="' + by + '" width="' + hw + '" height="' + hh + '" rx="14"/></clipPath><g id="piecesG">';
+    G.pieces.forEach(function (p) { s += '<g class="piece" data-p="' + p.id + '" style="--d:' + (-p.id * 0.55) + 's"><g class="pi">' + art(p) + '</g></g>'; });
+    scene.innerHTML = s + '</g><g id="shineG" clip-path="url(#bclip)"></g></g><g id="fxG"></g>';
+    piecesG = scene.querySelector('#piecesG'); ghostG = scene.querySelector('#ghostG'); fxG = scene.querySelector('#fxG'); roofG = scene.querySelector('#roofG');
+    els = G.pieces.map(function (p) { return piecesG.querySelector('[data-p="' + p.id + '"]'); });
+    ans = {}; Array.prototype.forEach.call(scene.querySelectorAll('.an'), function (e) { ans[e.getAttribute('data-c')] = e; });
+    G.pieces.forEach(function (p, i2) { setT(i2, slots[i2][0], slots[i2][1], S); });
+    if (n === 0 && !K.calm && !solvedAny()) demo();
+    return '';
+  }
+  function solvedAny() { try { var d = JSON.parse(localStorage.getItem(CFG.key) || 'null'); return !!(d && d.best && Object.keys(d.best).length); } catch (e) { return false; } }
+  function demo() {                                               // the very first time a hand shows the gesture, from the drawer to the house, until someone touches the screen
+    var p = G.pieces[0], c = p.cells[0], x0 = slots[0][0] + (c[0] + 0.5) * 100 * S, y0 = slots[0][1] + (c[1] + 0.5) * 100 * S, x1 = bx + (p.home[0] + c[0] + 0.5) * 100, y1 = by + (p.home[1] + c[1] + 0.5) * 100;
+    fxG.insertAdjacentHTML('beforeend', '<g id="demoG" class="demo" style="--x0:' + x0.toFixed(0) + 'px;--y0:' + y0.toFixed(0) + 'px;--x1:' + x1.toFixed(0) + 'px;--y1:' + y1.toFixed(0) + 'px"><g transform="rotate(-14) scale(1.25)">' +
+      '<path d="M-8 8a8 8 0 0 1 16 0v22h18a10 10 0 0 1 10 10v16a14 14 0 0 1 -14 14h-22a14 14 0 0 1 -12 -7l-12 -20a7 7 0 0 1 12 -8l4 5Z" fill="#fff"' + k(5) + '/><path d="M8 31v10M17 31v9M26 32v8" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round" opacity=".45"/></g></g>');
+  }
+  scene.addEventListener('pointerdown', function () { var d = scene.querySelector('#demoG'); if (d) d.parentNode.removeChild(d); }, true);
+  function pt(e) { var b = scene.getBoundingClientRect(), s = Math.min(b.width / W, b.height / H); return { x: (e.clientX - b.left - (b.width - W * s) / 2) / s, y: (e.clientY - b.top - (b.height - H * s) / 2) / s }; }
+  function ghost(cells, color, cls) { ghostG.innerHTML = cells.map(function (c) { return '<rect class="' + (cls || '') + '" x="' + (bx + c[0] * 100 + 6) + '" y="' + (by + c[1] * 100 + 6) + '" width="88" height="88" rx="15" fill="' + color + '" stroke="#fff" stroke-width="4" stroke-dasharray="10 9"/>'; }).join(''); }
+  // where the held piece would land. The nearest room wins; if the piece cannot lie there, a place next to it that is free will do.
+  function snap() {
+    var d = drag, p = G.pieces[d.i], fx = (els[d.i]._x - bx) / 100, fy = (els[d.i]._y - by) / 100, gx = Math.round(fx), gy = Math.round(fy), occ = CU.grid(G, placed), best = null, far = 0.72, dx, dy, q;
+    if (CU.fits(G, occ, p, gx, gy)) best = [gx, gy];
+    else for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) { q = Math.max(Math.abs(gx + dx - fx), Math.abs(gy + dy - fy)); if (q < far && CU.fits(G, occ, p, gx + dx, gy + dy)) { far = q; best = [gx + dx, gy + dy]; } }
+    var key = best ? best[0] + ',' + best[1] : ''; if (key === d.key) return; d.key = key; d.spot = null; d.hide = null; calm(); els[d.i].classList.remove('bad');
+    if (!best) { ghostG.innerHTML = ''; return; }
+    var cells = p.cells.map(function (c) { return [best[0] + c[0], best[1] + c[1]]; }), hid = CU.hidden(G, p, best[0], best[1]);
+    if (hid.length) { d.hide = hid; ghost(cells, '#FF9A8A', 'ghostc'); els[d.i].classList.add('bad'); hid.forEach(function (c) { ans[c[0] + ',' + c[1]].classList.add('worry'); }); }   // a wall over someone: they do not like it, and the piece turns faint so they can be seen
+    else { d.spot = best; ghost(cells, '#9BF0A2', 'ghostc'); }
+  }
+  scene.addEventListener('pointerdown', function (e) {
+    if (K.isWon() || drag || (e.pointerType === 'mouse' && e.button !== 0)) return; var g = e.target.closest ? e.target.closest('.piece') : null; if (!g) return;
+    e.preventDefault(); clearHint(); var i = +g.getAttribute('data-p'), q = pt(e), el = els[i];
+    drag = { i: i, pid: e.pointerId, lx: (q.x - el._x) / el._s, ly: (q.y - el._y) / el._s, from: placed[i], moved: false, spot: null, hide: null, key: null }; placed[i] = null; paint();
+    piecesG.appendChild(el); el.classList.remove('pop', 'placed'); el.classList.add('drag'); K.sfx('pick'); try { scene.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  scene.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.pid) return; var q = pt(e), p = G.pieces[drag.i]; drag.moved = true;
+    setT(drag.i, q.x - Math.min(drag.lx, p.pw * 100), q.y - drag.ly - 64, 1); snap();
+  });
+  function up(e) {
+    if (!drag || e.pointerId !== drag.pid) return; var d = drag, el = els[d.i]; drag = null; el.classList.remove('drag', 'bad'); ghostG.innerHTML = ''; calm();
+    if (d.moved && d.spot) {
+      placed[d.i] = d.spot; hist.push({ p: d.i, from: d.from, to: d.spot }); paint();
+      var n = placed.filter(function (q) { return !!q; }).length, peek = CU.seen(G, G.pieces[d.i], d.spot[0], d.spot[1]);
+      glide(d.i, 90, function () { el.classList.add('pop'); }); K.sfx('place', n - 1); K.buzz(10); K.status(''); K.changed();   // each piece plays the next note up
+      if (peek.length) { if (n < placed.length) setTimeout(function () { K.sfx('react'); }, 130); peek.forEach(function (c) { K.sparkle(fxG, bx + c[0] * 100 + 50, by + c[1] * 100 + 50, 9); }); }
+      if (n === placed.length) {
+        els.forEach(function (pe, q) { pe.style.setProperty('--pd', (q * 0.09) + 's'); pe.classList.remove('pop'); pe.classList.add('party'); });
+        Object.keys(ans).forEach(function (key) { ans[key].classList.add('party'); }); roofG.classList.add('hop');
+        K.sparkle(fxG, W / 2, by + G.h * 50, 20); K.confetti(fxG, W, H);
+        scene.querySelector('#shineG').innerHTML = '<rect class="shine" x="' + bx + '" y="' + (by - 40) + '" width="' + (G.w * 38) + '" height="' + (G.h * 100 + 80) + '" fill="#fff" opacity=".5"/>'; K.win();
+      }
+    } else {
+      if (!d.moved) placed[d.i] = d.from; else if (d.from) hist.push({ p: d.i, from: d.from, to: null });   // taken off the house: allowed, and it is not a move
+      paint(); glide(d.i, 200);
+      if (d.moved && d.hide) {                                    // the wall would hide someone: the piece goes back and they shake their heads
+        d.hide.forEach(function (c) { var a = ans[c[0] + ',' + c[1]]; a.classList.add('nope'); setTimeout(function () { a.classList.remove('nope'); }, 700); });
+        K.sfx('no'); K.buzz(30); K.status(L('Così un animale resta dietro il muro: prova in un altro posto.', 'Like this an animal ends up behind the wall: try another place.'));
+      } else if (d.moved) K.sfx('back');
+      K.changed(true);
+    }
+  }
+  scene.addEventListener('pointerup', up); scene.addEventListener('pointercancel', up);
+  scene.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function clearHint() { if (ghostG) ghostG.innerHTML = ''; if (els) els.forEach(function (e) { e.classList.remove('hintp'); }); }
+  var CFG = {
+    key: 'cucu.v1', count: RAW.length, perTier: 24, moveLabel: L('Mosse', 'Moves'), word: [L('mossa', 'move'), L('mosse', 'moves')], winTitle: L('Tutti alla finestra!', 'Everyone at the window!'), winDelay: 1700,
+    intro: L('Trascina i pezzi di muro sulla casa: ogni animale deve affacciarsi a una finestra.', 'Drag the pieces of wall onto the house: every animal must look out of a window.'),
+    rules: [L('Copri tutta la casa con i pezzi del cassetto.', 'Cover the whole house with the pieces from the drawer.'),
+      L('Ogni animale deve affacciarsi a una finestra: un pezzo che nasconderebbe un animale dietro il muro torna nel cassetto.', 'Every animal must look out of a window: a piece that would hide an animal behind the wall goes back to the drawer.'),
+      L('Una finestra può anche restare vuota.', 'A window may also stay empty.'),
+      L('I pezzi si trascinano così come sono: non si possono girare.', 'Pieces are dragged as they are: they cannot be turned.'),
+      L('Un pezzo già messo si può riprendere e spostare, o riportare nel cassetto.', 'A piece already placed can be picked up again and moved, or put back in the drawer.'),
+      L('Conta una mossa ogni pezzo appoggiato sulla casa: il minimo è un pezzo, una mossa. Ogni livello ha una sola soluzione.', 'Each piece set down on the house counts as one move: the fewest is one piece, one move. Every level has only one solution.')],
+    minOf: function (i) { return RAW[i].m; }, load: load, moves: function () { return hist ? hist.filter(function (h) { return h.to; }).length : 0; }, canUndo: function () { return hist && hist.length > 0 && !drag; },
+    undo: function () { var h = hist.pop(); placed[h.p] = h.from; piecesG.appendChild(els[h.p]); els[h.p].classList.remove('pop'); paint(); glide(h.p, 200); K.sfx('back'); K.changed(); },
+    clearHint: clearHint,
+    hint: function () {
+      if (drag) return null; var sol = CU.solve(G, placed), i;
+      if (sol) { for (i = 0; i < sol.length; i++) if (!placed[i]) break; var p = G.pieces[i]; els[i].classList.add('hintp'); ghost(p.cells.map(function (c) { return [sol[i][0] + c[0], sol[i][1] + c[1]]; }), '#FF8A3D', 'ghostc');
+        return L('Il pezzo {c} va dove lampeggia l\'arancione.', 'The {c} piece goes where the orange is flashing.', { c: CNAME[i % CNAME.length] }); }
+      for (i = 0; i < placed.length; i++) {                         // there is only one solution: a piece that is not where the solution wants it (or wants its twin) has to come off
+        if (!placed[i] || G.pieces.some(function (q) { return q.sig === G.pieces[i].sig && q.home[0] === placed[i][0] && q.home[1] === placed[i][1]; })) continue;
+        els[i].classList.add('hintp'); return L('Così gli altri non ci stanno: togli il pezzo {c} e riprova.', 'The others will not fit like this: take the {c} piece away and try again.', { c: CNAME[i % CNAME.length] });
+      }
+      return null;
+    }
+  };
+  window.__CU = { animali: ANIMALS, stato: function () { return { G: G, placed: placed.slice(), slots: slots, bx: bx, by: by, W: W, H: H, S: S, mosse: CFG.moves() }; } };   // for the automatic tests only
+  K.start(CFG);
+})();
+
+</script>
+
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>
+</body>
+</html>

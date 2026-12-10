@@ -2,7 +2,7 @@
   "name": "Giocapensa — giochi per pensare",
   "short_name": "Giocapensa",
   "lang": "it",
-  "description": "Sei giochi di logica e fantasia per bambini.",
+  "description": "Sette giochi di logica e fantasia per bambini.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

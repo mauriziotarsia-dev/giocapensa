@@ -2,27 +2,28 @@
 
 (Repository `giocapensa`, pubblicato con GitHub Pages all'indirizzo `…github.io/giocapensa/`. Non rinominarlo: cambierebbe l'indirizzo e l'icona già aggiunta alla Home dei telefoni smetterebbe di funzionare. Tutti i percorsi nelle pagine sono relativi, quindi il nome del repository non compare nel codice.)
 
-Sei giochi touch per un bambino di circa tre anni, pubblicati con GitHub Pages dalla radice del ramo `main` e usati come app sulla schermata Home di un iPhone. Niente server, niente dipendenze: HTML, CSS, SVG e JavaScript scritti a mano.
+Sette giochi touch per un bambino di circa tre anni, pubblicati con GitHub Pages dalla radice del ramo `main` e usati come app sulla schermata Home di un iPhone. Niente server, niente dipendenze: HTML, CSS, SVG e JavaScript scritti a mano.
 
 ## Come si lavora
 
-- Le pagine nella radice (`index.html`, `via-libera.html`, `palline.html`, `labirinti.html`, `acqua.html`, `incastri.html`, `adesivi.html`, `sw.js`, `manifest.json`) sono **generate**. Non modificarle a mano: si modifica `src/` e poi si esegue
+- Le pagine nella radice (`index.html`, `via-libera.html`, `palline.html`, `labirinti.html`, `acqua.html`, `incastri.html`, `adesivi.html`, `cucu.html`, `sw.js`, `manifest.json`) sono **generate**. Non modificarle a mano: si modifica `src/` e poi si esegue
   `python3 src/build.py`
 - Prima di ogni commit: `node src/tests/verify.js` deve finire con «Tutti i livelli verificati». Controlla che ogni livello sia risolvibile e che il minimo salvato sia quello vero.
 - `build.py` dà alla cache offline un nome che dipende dal contenuto delle pagine: ogni modifica arriva da sola ai telefoni, non c'è nessuna versione da aggiornare a mano.
 - Dopo il merge su `main` GitHub Pages pubblica in pochi minuti.
-- **Chi carica i file.** Dal 17 ottobre 2026 Claude scrive direttamente nel repository (app Claude di GitHub, installata dal genitore solo su `giocapensa`): il genitore non carica più file a mano. Nel repository ci sono i 17 file di `giocapensa.zip` (pagine, icone, `CLAUDE.md`, `LEGGIMI.txt`, `sorgenti.zip` con `src/`), `giocapensa-ios.zip`, la cartella `scheda/` e i flussi in `.github/workflows/` (`iphone.yml`, `scheda.yml`, `stato.yml`, `reinvia.yml`, `invia.yml`, `candida.yml`). I commit usano l'indirizzo noreply di GitHub del genitore, mai la sua email personale. I segreti delle Actions non si leggono e non si scrivono da qui: li mette il genitore.
+- **Chi carica i file.** Dal 17 ottobre 2026 Claude scrive direttamente nel repository (app Claude di GitHub, installata dal genitore solo su `giocapensa`): il genitore non carica più file a mano. Nel repository ci sono i 18 file di `giocapensa.zip` (pagine, icone, `CLAUDE.md`, `LEGGIMI.txt`, `sorgenti.zip` con `src/`), `giocapensa-ios.zip`, la cartella `scheda/` e i flussi in `.github/workflows/` (`iphone.yml`, `scheda.yml`, `stato.yml`, `reinvia.yml`, `invia.yml`, `candida.yml`). I commit usano l'indirizzo noreply di GitHub del genitore, mai la sua email personale. I segreti delle Actions non si leggono e non si scrivono da qui: li mette il genitore.
 
 ## Struttura
 
 | Cartella | Contenuto |
 | --- | --- |
-| `src/shared/` | `kit.html` e `kit.js`: intestazione, contatori, pulsanti Annulla / Ricomincia / Aiuto, elenco livelli, pannello di vittoria, suoni, coriandoli, salvataggio. Li usano Labirinti, Acqua ai fiori e Incastri. |
+| `src/shared/` | `kit.html` e `kit.js`: intestazione, contatori, pulsanti Annulla / Ricomincia / Aiuto, elenco livelli, pannello di vittoria, suoni, coriandoli, salvataggio. Li usano Labirinti, Acqua ai fiori, Incastri e Cucù. |
 | `src/labirinti/`, `src/acqua/`, `src/incastri/` | `logic.js` (regole e risolutore, senza DOM), `game.js` (scena SVG e gesti), `game.css`, `levels.json`, e il generatore dei livelli (`gen.py` o `gen.cpp`). |
+| `src/cucu/` | Cucù: `logic.js` (regole e risolutore), `game.js` (casa, animali, pezzi di muro con finestre), `game.css`, `levels.json`, generatore `gen.py`. Vedi la sezione «Cucù» più sotto. |
 | `src/palline/` | Palline nei tubi: pagina completa (`head_body.html`), `logic.js`, `main.js`, `levels.json`, generatore `gen.cpp` + `pick.py`. |
 | `src/via-libera/` | Via libera (tipo Rush Hour): `head.html`, `body.html`, `logic.js`, `main.js`, `levels.json`, generatore `gen.cpp`. Ha cinque stili grafici e partite con nome. |
 | `src/adesivi/` | Adesivi a scene (stazione, fattoria, cantiere, preistoria, cameretta, montagna): vedi la sezione «Adesivi (versione a scene)» più sotto. Le tessere del cassetto inquadrano ogni adesivo misurandolo con `getBBox()` mentre la pagina gira, quindi un adesivo nuovo o ridisegnato non ha tabelle di misure da aggiornare. |
-| `src/home/` | La schermata iniziale con i sei riquadri, `privacy.html`, `info.html` e `autore.json` (nome, email, anno). |
+| `src/home/` | La schermata iniziale con i sette riquadri, `privacy.html`, `info.html` e `autore.json` (nome, email, anno). |
 | `src/native/` | `prepara_www.py` (pagine per l'app iPhone) e una copia del flusso `iphone.yml`. |
 | `src/store/` | Scheda App Store: testi (`scheda.py`), schermate (`schermate.py`), cartella `scheda/` del repository (`prepara_scheda.py`), caricamento, stato, invio e reinvio con l'API di Apple (`carica.py`), note per la revisione (`NOTE_REVISIONE` in `prepara_scheda.py`), versione e data d'uscita (`VERSIONE`, `USCITA` in `prepara_scheda.py`) e candidatura in evidenza (`CANDIDATURA`) e copie dei flussi `scheda.yml`, `stato.yml`, `reinvia.yml`, `invia.yml` e `candida.yml`. |
 | `src/pwa/` | Icone e modello del service worker. |
@@ -50,7 +51,7 @@ Un gioco nuovo basato su `src/shared` fornisce a `Kit.start({...})`: `key`, `cou
 - **Risolvere col minimo di mosse** fa partire l'applauso (`SFX.play('perfect')`, cioè fanfara più applauso; in Via libera la fanfara è la sua e l'applauso arriva da `window.SFX`, perché lì il nome `SFX` è già la tabella dei suoi suoni), una vibrazione più lunga e il salto della coccarda «Minimo di mosse».
 - **Il primo suono della pagina:** i browser tengono l'audio addormentato finché non c'è un tocco, e il risveglio è asincrono. Su iPhone l'audio si sblocca solo se un suono vero ci passa dentro: `sound.js` a ogni tocco chiama `resume()` e manda un blip silenzioso, e tiene in coda i suoni chiesti mentre dormiva, suonandoli appena il contesto diventa `running` (`statechange`). Programmarli subito li farebbe cadere nel passato e uscirebbero muti: era il bug dell'audio assente finché non si completava un livello.
 - **Suoni sintetizzati con Web Audio**, senza file audio, dal motore comune `src/shared/sound.js` (`SFX.play(nome, {i | note})`: strumenti marimba, campanella, pop, tonfo, fruscio, boing, bollicine, accordi; compressore e riverbero). I suoni positivi stanno su una scala pentatonica, così le azioni in fila fanno una melodia; l'errore è un «boing» morbido, mai un ronzio. Via libera ha in più i suoi suoni per stile grafico. Su iPhone seguono la modalità silenzioso.
-- **I progressi stanno in `localStorage`** (chiavi `via-libera.v2`, `palline.v1`, `labirinti.v1`, `acqua.v2`, `incastri.v1`, `adesivi.scene.v1`; `adesivi.cameretta.v2` e `adesivi.numeri.v1` sono delle versioni vecchie e «Cancella tutti i progressi» le toglie): non rinominarle, o i progressi si perdono.
+- **I progressi stanno in `localStorage`** (chiavi `via-libera.v2`, `palline.v1`, `labirinti.v1`, `acqua.v2`, `incastri.v1`, `cucu.v1`, `adesivi.scene.v1`; `adesivi.cameretta.v2` e `adesivi.numeri.v1` sono delle versioni vecchie e «Cancella tutti i progressi» le toglie): non rinominarle, o i progressi si perdono.
 - Il repository è pubblico: nessun dato personale nelle pagine o nei commit. Le sole eccezioni, volute dal genitore, sono il nome dell'autore e l'email pubblica di contatto in `src/home/autore.json`.
 
 ## Lingue
@@ -68,7 +69,7 @@ Un gioco nuovo basato su `src/shared` fornisce a `Kit.start({...})`: `key`, `cou
 ## Cosa manca (idee già discusse)
 
 - Altre scene degli Adesivi (giardino, spiaggia…): il genitore ha scelto le sei attuali (la montagna d'inverno aggiunta il 17 novembre 2026 per la versione 1.1).
-- Un settimo gioco possibile, «Guida tu»: mettere in fila delle frecce e poi far partire l'auto.
+- Un ottavo gioco possibile, «Guida tu»: mettere in fila delle frecce e poi far partire l'auto.
 - Stati Uniti: inclusi dal 18 ottobre 2026, insieme alla build con il controllo dell'età (vedi «Controllo dell'età» nella sezione dell'app per iPhone). In Texas (legge in vigore da giugno 2026) e in altri Stati lo sviluppatore deve verificare l'età di chi usa l'app con le informazioni dell'App Store. Se un giorno una build uscisse senza quel controllo, gli Stati Uniti vanno tolti prima di inviarla.
 
 ## Adesivi (versione a scene)
@@ -88,6 +89,23 @@ Sorgenti in `src/adesivi/`: `pagina.html` (stile e struttura, con i segnaposto `
 - Ogni posto nominato dalla voce deve vedersi nel disegno: per questo la stalla è aperta (interno scuro con il fieno) e il recinto ha lo steccato su quattro lati e il cancello.
 - Il nido della preistoria ha cinque posti, così nella conta il numero richiesto non è suggerito dallo spazio.
 - Nel modo «posti» le richieste di un turno non superano mai i posti liberi di un luogo (`asked` in `newRound`). Prima, nella stazione, la quarta richiesta poteva tornare «davanti alla porta», che ha un posto solo: il turno non si poteva finire (circa un turno su cinque dal livello 1 in su).
+
+## Cucù (settimo gioco, 10 dicembre 2026)
+
+Il genitore ha mostrato un rompicapo da tavolo (tessere trasparenti da disporre su una carta) e ha chiesto un gioco di quel tipo. Di quel prodotto non si copia niente: nome, fantasmi, torce, forma dei pezzi e sfide sono dell'editore. «Cucù» è un gioco nostro con la stessa idea di fondo: una casa fatta di stanze, in alcune c'è un animale, e pezzi di muro in cui alcune caselle sono finestre tonde.
+
+- **Regole.** Si copre tutta la casa con i pezzi del cassetto; una stanza con un animale può essere coperta solo da una finestra, così alla fine ogni animale è affacciato. I pezzi non si girano. Una finestra può restare vuota. Ogni livello ha una sola soluzione (i pezzi uguali sono intercambiabili) e il minimo è un pezzo, una mossa.
+- **Un pezzo che nasconderebbe un animale non si posa:** mentre lo si tiene sopra quel posto diventa trasparente, il pavimento sotto si colora di rosso e l'animale fa «oh»; lasciandolo torna nel cassetto, l'animale scuote la testa, suono «no» morbido, e non conta come mossa. Una finestra su una stanza vuota invece si può posare: è lì che si sbaglia e si ragiona.
+- **Aggancio tollerante** (`snap` in `game.js`): vale la stanza più vicina; se lì il pezzo non ci sta (fuori dalla casa o sopra un altro pezzo) vale un posto libero accanto, entro 0,72 stanze. Nel cassetto ogni pezzo si afferra anche un po' fuori dal bordo e attraverso la finestra (`.pad`).
+- **Aiuto:** mostra dove va il prossimo pezzo; se con i pezzi già messi la casa non si può finire, indica un pezzo che non è dove lo vuole la soluzione (è unica, quindi quel pezzo va tolto di sicuro).
+- **Livelli** (`python3 src/cucu/gen.py > src/cucu/levels.json`, pochi secondi): la casa viene tagliata in pezzi a caso, si scelgono finestre e animali, e il livello si tiene solo se la soluzione è una sola. Il formato è `g` (una lettera per stanza: il pezzo che la copre nella soluzione, minuscola dove quella casella è una finestra), `a` (`x` dove c'è un animale), `m` (pezzi). La tabella `PIANO` decide le 5 fasce da 24: da due stanze e due pezzi fino a 5×4 con sei pezzi; finestre vuote e pezzi senza finestra arrivano più avanti. La difficoltà si misura con le mosse sbagliate possibili all'inizio e con i tentativi che servono a chi ragiona. Al massimo sei pezzi, uno per colore.
+- `node src/tests/verify.js` controlla per ogni livello che la soluzione salvata sia valida e che sia l'unica (`CU.count`).
+- **Disegni:** undici animali originali (gatto, cane, coniglio, orso, rana, pulcino, panda, leone, topo, pinguino, dinosauro), ognuno con tre bocche (`m1` sorriso, `m3` aperta alla finestra, `mw` preoccupata). Casa con tetto rosso, comignolo che fuma, sole, nuvole. Chi abita in ogni livello dipende dal numero del livello, non è salvato.
+- `window.__CU` espone stato e disegni solo per i test automatici.
+- **Prove (10 dicembre 2026):** tutti i 120 livelli giocati con trascinamenti come un dito (fino a un quarto di stanza fuori posto), su schermi da 390 e da 320 pixel; trascinamenti a caso con controllo della casa dopo ogni rilascio, aiuti seguiti fino alla fine, annulla; nove lingue a 320, 375 e 430 pixel, tema chiaro e scuro.
+- **Schermata iniziale a sette riquadri:** quattro righe che si dividono l'altezza dello schermo (i disegni si rimpiccioliscono con il riquadro, minimo 112 pixel per riga); il riquadro dispari in fondo occupa tutta la riga e usa un disegno largo (`wideBox`, `wideArt`). Nei disegni dei riquadri `S.replace('5', …)` non cambia lo spessore del contorno, perché il primo «5» della stringa sta nel colore: per i disegni nuovi si usa `ln(spessore)`.
+- Nello stesso giorno è stata tolta da Incastri la striscia bianca che restava sulla sagoma finita (il riflesso ora attraversa tutta la sagoma, e con `prefers-reduced-motion` non compare).
+- **App Store:** la 1.1 pubblicata ha sei giochi. Cucù è sul sito; per portarlo nell'app serve la versione 1.2 (testi della scheda che dicono «sei giochi», schermate, note per la revisione, build), da inviare solo quando il genitore lo chiede.
 
 ## App per iPhone (App Store, gratis per ora)
 
