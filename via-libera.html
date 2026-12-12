@@ -580,28 +580,32 @@ window.OPZ = (function () {
   document.documentElement.classList.add('natale');
 
   var COL = ['#EE5E4D', '#FFD95A', '#8DD68A', '#7DB7F7', '#F2A65A', '#4FC3C7'];
-  // a string of lights: the wire hangs in loops, a bulb at the bottom of every loop and one where two loops meet
+  // a string of lights: the wire hangs in loops, a bulb at the bottom of every loop and one where two loops meet.
+  // The bulbs are drawn once and never redrawn: the twinkle is two layers of little sparkles (one on the even bulbs, one on the odd ones)
+  // whose opacity the graphics chip fades in turn. Blinking every bulb on its own kept a phone busy redrawing and made taps late.
   function lights(width) {
-    var s = '', wire = 'M-4 3', n = Math.ceil(width / 46) + 1, i, x;
+    var s = '', glowA = '', glowB = '', wire = 'M-4 3', n = Math.ceil(width / 46) + 1, i, x;
     for (i = 0; i < n; i++) { x = i * 46; wire += 'Q' + (x + 23) + ' 15 ' + (x + 46) + ' 3'; }
+    function glow(bx, by) { return '<circle cx="' + bx + '" cy="' + (by + 9) + '" r="6.5" fill="#fff" opacity=".35"/><circle cx="' + (bx - 1.2) + '" cy="' + (by + 7.6) + '" r="1.9" fill="#fff"/>'; }
     function bulb(bx, by, k) {
-      return '<g class="nat-b" style="--nd:' + (-(k % 5) * 0.55).toFixed(2) + 's"><rect x="' + (bx - 2.2) + '" y="' + by + '" width="4.4" height="3.6" rx="1" fill="' + INK + '"/>' +
+      return '<g><rect x="' + (bx - 2.2) + '" y="' + by + '" width="4.4" height="3.6" rx="1" fill="' + INK + '"/>' +
         '<path d="M' + bx + ' ' + (by + 3) + 'c4.6 0 5.2 5 3.4 8.4c-1 1.9 -2.2 2.8 -3.4 2.8s-2.4 -0.9 -3.4 -2.8c-1.8 -3.4 -1.2 -8.4 3.4 -8.4Z" fill="' + COL[k % COL.length] + '" stroke="' + INK + '" stroke-width="1.7"/>' +
         '<path d="M' + (bx - 1.9) + ' ' + (by + 6.2) + 'q0.5 -1.6 1.7 -1.9" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".85"/></g>';
     }
-    for (i = 0; i < n; i++) { x = i * 46; s += bulb(x + 23, 8.6, i * 2) + bulb(x + 46, 2.8, i * 2 + 1); }
-    return '<svg class="nat-luci" width="' + (n * 46) + '" height="26" viewBox="0 0 ' + (n * 46) + ' 26" aria-hidden="true"><path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".8"/>' + s + '</svg>';
+    for (i = 0; i < n; i++) { x = i * 46; s += bulb(x + 23, 8.6, i * 2) + bulb(x + 46, 2.8, i * 2 + 1); glowA += glow(x + 23, 8.6); glowB += glow(x + 46, 2.8); }
+    var box = 'width="' + (n * 46) + '" height="26" viewBox="0 0 ' + (n * 46) + ' 26" aria-hidden="true"';
+    return '<svg class="nat-luci" ' + box + '><path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".8"/>' + s + '</svg>' +
+      '<svg class="nat-glow a" ' + box + '>' + glowA + '</svg><svg class="nat-glow b" ' + box + '>' + glowB + '</svg>';
   }
-  // snow: a few flakes of different sizes, each with its own speed and sway
-  function snow(n, faint) {                                       // faint: behind a game the flakes are fewer and paler, so they never get in the way of what is written
-    var s = '', i, r = 7;
-    function rnd() { r = (r * 16807) % 2147483647; return r / 2147483647; }
-    for (i = 0; i < n; i++) {
-      var size = 5 + rnd() * 6, t = 11 + rnd() * 10;
-      s += '<i style="left:' + (rnd() * 100).toFixed(1) + '%;width:' + size.toFixed(1) + 'px;height:' + size.toFixed(1) + 'px;animation-duration:' + t.toFixed(1) + 's;animation-delay:' + (-rnd() * t).toFixed(1) + 's;--nx:' + ((rnd() - 0.5) * 60).toFixed(0) + 'px;opacity:' + ((faint ? 0.3 : 0.55) + rnd() * (faint ? 0.3 : 0.4)).toFixed(2) + '"></i>';
-    }
-    return s;
+  // snow: two transparent sheets of flakes that slide down and loop, each one tile at a time, so the pattern never jumps.
+  // Two layers in all, whatever the number of flakes: a phone moves them without redrawing anything.
+  function sheet(w, h, flakes) {
+    var c = '';
+    flakes.forEach(function (f) { c += '<circle cx="' + f[0] + '" cy="' + f[1] + '" r="' + f[2] + '"/>'; });
+    return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><g fill="#fff" stroke="#8DB4E2" stroke-opacity=".6" stroke-width="1.5">' + c + '</g></svg>') + '")';
   }
+  var SNOW_A = sheet(210, 260, [[24, 30, 4.5], [120, 70, 3.5], [182, 18, 5], [70, 150, 5.5], [160, 190, 4], [32, 228, 3.5]]);
+  var SNOW_B = sheet(150, 180, [[40, 20, 2.5], [110, 60, 3], [20, 110, 2.8], [90, 140, 2.5], [138, 160, 3]]);
   // a lump of snow lying on top of a card: used on the tiles of the home screen and on the blocks of the settings
   function cap(wide) {
     var d = wide ? 'M8 20C2 20 3 11 11 11C15 3 30 2 38 7C48 1 66 2 74 8C84 3 100 4 106 10C116 8 122 14 118 20C116 27 108 27 106 20C96 19 88 19 80 20C79 29 69 29 68 20C54 19 40 19 30 20C29 26 21 26 20 20Z'
@@ -617,13 +621,18 @@ window.OPZ = (function () {
     '.natale .sheet-head{padding-top:calc(env(safe-area-inset-top,0px) + 29px)}' +
     '.natale body.nat-plain main{padding-top:calc(env(safe-area-inset-top,0px) + 36px)}' +
     '.nat-luci{display:block; max-width:none}' +
-    '.nat-b{transform-box:fill-box; transform-origin:50% 0; animation:natGlow 2.8s ease-in-out infinite; animation-delay:var(--nd,0s)}' +
-    '@keyframes natGlow{0%,100%{opacity:.5}45%,60%{opacity:1}}' +
+    '.nat-glow{position:absolute; left:0; top:0; max-width:none; opacity:0; will-change:opacity; animation:natGlow 3.2s ease-in-out infinite}' +
+    '.nat-glow.b{animation-delay:-1.6s}' +
+    '@keyframes natGlow{0%,100%{opacity:0}50%{opacity:1}}' +
     '.nat-neve{position:fixed; left:0; right:0; top:0; bottom:0; overflow:hidden; pointer-events:none; z-index:-1}' +
     '.nat-neve.front{z-index:30}' +
     'dialog .nat-neve{position:absolute; z-index:-1}' +
-    '.nat-neve i{position:absolute; top:-14px; border-radius:50%; background:#fff; box-shadow:0 0 0 1.5px rgba(111,160,214,.55); animation:natFall 14s linear infinite; will-change:transform}' +
-    '@keyframes natFall{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--nx,20px),52vh,0)}100%{transform:translate3d(0,106vh,0)}}' +
+    '.nat-neve i{position:absolute; left:0; right:0; will-change:transform}' +
+    '.nat-neve i.a{top:-260px; height:calc(100% + 260px); background:' + SNOW_A + ' repeat; animation:natSnowA 5.2s linear infinite}' +
+    '.nat-neve i.b{top:-180px; height:calc(100% + 180px); background:' + SNOW_B + ' 37px 0 repeat; animation:natSnowB 5.4s linear infinite}' +
+    '.nat-neve.faint{opacity:.55}' +
+    '@keyframes natSnowA{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,260px,0)}}' +
+    '@keyframes natSnowB{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,180px,0)}}' +
     // snow on the cards of the home screen and of its settings
     '.natale .tile,.natale .sheet .blk{position:relative}' +
     '.natale .tile::before,.natale .tile::after,.natale #sheet .blk::before{content:""; position:absolute; pointer-events:none; background-repeat:no-repeat; background-size:100% 100%}' +
@@ -634,7 +643,7 @@ window.OPZ = (function () {
     '.natale #sheet .blk::before{right:18px; top:-12px; width:78px; height:30px; background-image:' + cap(false) + '}' +
     '.natale #sheet .blk:nth-child(even)::before{right:auto; left:18px; width:124px; background-image:' + cap(true) + '}' +
     '.natale #setTitle::after{content:""; display:inline-block; width:36px; height:27px; margin-left:8px; vertical-align:-5px; background:' + HOLLY + ' center/100% 100% no-repeat}' +
-    '@media (prefers-reduced-motion: reduce){.nat-b,.nat-neve i{animation:none !important} .nat-neve i{top:auto}}';
+    '@media (prefers-reduced-motion: reduce){.nat-glow,.nat-neve i{animation:none !important}}';
 
   function setup() {
     var st = document.createElement('style'); st.id = 'nat-css'; st.textContent = CSS; document.head.appendChild(st);
@@ -644,7 +653,7 @@ window.OPZ = (function () {
     function dress(host, inside) {                                // lights along the top, and snow: in front of the home screen (the page with the settings button), behind a game and behind what a list says
       var top = document.createElement('div'); top.className = 'nat-top'; top.setAttribute('aria-hidden', 'true'); top.innerHTML = lights(w); host.appendChild(top);
       if (calm || plain) return;                                  // no falling snow for those who asked for less movement, and none over a page to be read
-      var sn = document.createElement('div'); sn.className = 'nat-neve' + (home && !inside ? ' front' : ''); sn.setAttribute('aria-hidden', 'true'); sn.innerHTML = snow(inside ? 10 : home ? 18 : 11, !home || inside); host.appendChild(sn);
+      var sn = document.createElement('div'); sn.className = 'nat-neve' + (home && !inside ? ' front' : ' faint'); sn.setAttribute('aria-hidden', 'true'); sn.innerHTML = '<i class="b"></i><i class="a"></i>'; host.appendChild(sn);   // behind a game the snow is paler
     }
     dress(document.body, false);
     [].forEach.call(document.querySelectorAll('dialog.sheet'), function (d) { dress(d, true); });   // a full-screen list covers the page: it gets its own
