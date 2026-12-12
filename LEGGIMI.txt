@@ -1,0 +1,5 @@
+Ramo scheda-media: i file grandi della scheda App Store, che non stanno su main (pubblicato da GitHub Pages).
+- schermate-ipad/<lingua>/: schermate per iPad 13 pollici (2048 x 2732, JPEG), fatte con DISPOSITIVO=ipad python3 src/store/schermate.py
+- anteprime/<lingua>/1-giochi.mp4: video di anteprima per iPhone 6,9 pollici (886 x 1920, 27-28 secondi), fatti con src/store/anteprima.py
+Il flusso «Scheda App Store» li rimette in scheda/ prima di eseguire carica.py.
+Si rifanno con prepara_scheda.py ... --ipad <cartella> --anteprime <cartella> --media <cartella di questo ramo>.
