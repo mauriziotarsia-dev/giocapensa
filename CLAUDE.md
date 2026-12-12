@@ -255,4 +255,5 @@ Il progetto Xcode è fuori da questo repository, nello zip `giocapensa-iphone` (
   - numero di paesi e paesi esclusi.
 
   Claude lo avvia da sé con un commit vuoto sul ramo `stato-asc` e legge le annotazioni dall'API di GitHub. GitHub conserva al massimo 10 annotazioni di tipo notice per passo: le altre spariscono senza avviso, quindi ogni parte ne stampa poche (lo stato completo dell'evento lo dà il ramo `evento-prova`). Così sa quando una build è pronta senza chiedere schermate al genitore: l'email di Apple sulla build elaborata non arriva sempre.
+- **Da aprile 2027 le build vanno compilate con l'SDK di iOS 27 (Xcode 27 o successivo):** Apple lo ha scritto il 12 dicembre 2026 per la build 6.1 (avviso ITMS-90725, solo un'informazione: le build con Xcode 26.6 e SDK 26.5 si accettano fino ad allora). Il flusso «App per iPhone» prende l'Xcode predefinito della macchina di GitHub: prima di aprile controllare nell'annotazione «Xcode» che sia il 27, altrimenti farlo scegliere nel passo «Xcode».
 - Da aprile 2027 Apple chiede anche le schermate per iPhone Duo (1398 × 2034 schermo esterno, 2007 × 2853 interno) alle app compilate con iOS 27.1 o successivo.
