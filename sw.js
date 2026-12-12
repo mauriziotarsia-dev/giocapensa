@@ -1,5 +1,5 @@
 /* Offline cache for the games. VERSION is filled in by src/build.py from the content of the pages. */
-const VERSION = 'giochi-973c9eb701';
+const VERSION = 'giochi-393fed0e71';
 const SHELL = ['./', 'index.html', 'via-libera.html', 'palline.html', 'labirinti.html', 'acqua.html', 'incastri.html', 'adesivi.html', 'cucu.html', 'privacy.html', 'info.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => null)))).then(() => self.skipWaiting())); });   // reload: never the browser's older copy
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
