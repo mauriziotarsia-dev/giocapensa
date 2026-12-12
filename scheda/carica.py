@@ -14,6 +14,8 @@ that does not exist yet is created), USCITA (--invia: release date, e.g. 2026-12
 ASC_API (tests only).
 usage: python3 carica.py [folder with testi.json and schermate/] [--stato | --reinvia [--davvero] | --ritira [--davvero] | --invia [--davvero] | --candida [--davvero]]
 --ritira takes the version waiting for review out of the queue, so it can change (workflow «Ritiro dalla revisione»).
+--evento says what Apple has of the in-app event and sends it to review in a submission of its own (workflow «Invio alla
+revisione», branches evento-prova and evento-asc); without --davvero it only reads.
 --stato only reads: versions, builds, review submissions and countries, as annotations (workflow «Stato su App Store Connect»).
 --reinvia sends a rejected version back to App Review with the review notes of testi.json (workflow «Reinvio alla
 revisione»); without --davvero it only reads and says what it would do.
@@ -86,6 +88,9 @@ def describe(method, path, status, raw):
     for e in errs[:4]:
         where = (e.get('source') or {}).get('pointer') or (e.get('source') or {}).get('parameter') or ''
         parts.append(' '.join(x for x in (e.get('code', ''), '-', e.get('detail') or e.get('title') or '', ('(' + where + ')') if where else '') if x))
+        for res, sub in (((e.get('meta') or {}).get('associatedErrors')) or {}).items():
+            for a in sub[:6]:
+                parts.append('[%s] %s %s' % (res.rsplit('/', 1)[-1][:12], a.get('code', ''), a.get('detail') or a.get('title') or ''))
     text = '%s %s → %d: %s' % (method, urllib.parse.unquote(path.replace(API, '')), status, '; '.join(parts) or raw[:300])
     if status == 401:
         text += '. Apple non accetta la chiave: controlla i segreti APPSTORE_KEY_ID, APPSTORE_ISSUER_ID e APPSTORE_P8 (passo C1), senza spazi in più.'
@@ -311,6 +316,49 @@ def evento(T, app):
     ev = call('GET', '/v1/appEvents/' + ev['id'])['data']
     note('notice', 'Evento', '«%s» (%s): %s, dal %s al %s in %d paesi, %d lingue, immagini inviate %d.' % (
         E['referenceName'], E['badge'], ev['attributes'].get('eventState'), E['eventStart'][:10], E['eventEnd'][:10], len(on), len(E['lingue']), sent))
+
+
+def evento_invia(T, davvero):
+    """--evento: sends the in-app event of testi.json to App Review in a submission of its own (for when the version has
+    already gone without it). First it says what Apple has of the event: state, schedule, texts and pictures per language.
+    Without davvero it changes nothing."""
+    tit = 'Evento' if davvero else 'Prova dell\'evento'
+    E = T.get('evento') or fail('In testi.json non c\'è nessun evento.')
+    app = find_app(T)['id']
+    ev = find_event(app, E['referenceName']) or fail('L\'evento «%s» non c\'è in App Store Connect: prima si compila la scheda.' % E['referenceName'])
+    a = ev['attributes']
+    sch = (a.get('territorySchedules') or [{}])[0]
+    note('notice', tit, '«%s»: %s; badge %s, scopo %s, priorità %s, acquisti %s, lingua principale %s; pubblicato dal %s, evento dal %s al %s, %d paesi; collegamento %s' % (
+        E['referenceName'], a.get('eventState'), a.get('badge'), a.get('purpose'), a.get('priority'), a.get('purchaseRequirement'), a.get('primaryLocale'),
+        sch.get('publishStart'), sch.get('eventStart'), sch.get('eventEnd'), len(sch.get('territories') or []), a.get('deepLink') or 'nessuno'))
+    bad = []
+    for loc in items('/v1/appEvents/%s/localizations' % ev['id']):
+        la = loc['attributes']
+        shots = items('/v1/appEventLocalizations/%s/appEventScreenshots' % loc['id'])
+        st = ', '.join('%s %s' % ((x['attributes'].get('appEventAssetType') or '?').replace('EVENT_', '').lower(), (x['attributes'].get('assetDeliveryState') or {}).get('state')) for x in shots)
+        errs = '; '.join(e.get('code', '') + ' ' + (e.get('description') or '') for x in shots for e in ((x['attributes'].get('assetDeliveryState') or {}).get('errors') or []))
+        if len(shots) != 2 or 'COMPLETE' not in st or errs or st.count('COMPLETE') != 2:
+            bad.append(la.get('locale'))
+        print('%-8s %s | %s | %s | %s %s' % (la.get('locale'), la.get('name'), la.get('shortDescription'), la.get('longDescription'), st, errs), flush=True)
+    note('notice' if not bad else 'warning', tit, 'immagini a posto in tutte le lingue' if not bad else 'immagini non pronte in: ' + ', '.join(bad))
+    if a.get('eventState') not in EVENT_OPEN:
+        note('notice', tit, 'l\'evento è %s: non c\'è niente da inviare.' % a.get('eventState'))
+        return
+    if not davvero:
+        note('notice', tit, 'nessuna modifica: con un push sul ramo evento-asc l\'evento va in revisione in una richiesta sua.')
+        return
+    subs = [x for x in items('/v1/reviewSubmissions', {'filter[app]': app, 'filter[platform]': 'IOS'}) if state(x) == 'READY_FOR_REVIEW']
+    sub = subs[0] if subs else call('POST', '/v1/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
+                                                                                'relationships': {'app': rel('apps', app)}}})['data']
+    have = call('GET', '/v1/reviewSubmissions/%s/items' % sub['id'], query={'include': 'appEvent', 'limit': 20}).get('data') or []
+    if not any((((x.get('relationships') or {}).get('appEvent') or {}).get('data') or {}).get('id') == ev['id'] for x in have):
+        call('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {
+            'reviewSubmission': rel('reviewSubmissions', sub['id']), 'appEvent': rel('appEvents', ev['id'])}}})
+    call('PATCH', '/v1/reviewSubmissions/' + sub['id'], {'data': {'type': 'reviewSubmissions', 'id': sub['id'], 'attributes': {'submitted': True}}})
+    time.sleep(5)
+    s2 = call('GET', '/v1/reviewSubmissions/' + sub['id'])['data']
+    e2 = call('GET', '/v1/appEvents/' + ev['id'])['data']
+    note('notice', 'Evento inviato', 'richiesta %s: %s; evento: %s' % (sub['id'], state(s2), e2['attributes'].get('eventState')))
 
 
 def find_app(T):
@@ -587,6 +635,8 @@ def main():
         return ritira(T, '--davvero' in sys.argv[2:])
     if '--invia' in sys.argv[2:]:
         return invia(T, '--davvero' in sys.argv[2:])
+    if '--evento' in sys.argv[2:]:
+        return evento_invia(T, '--davvero' in sys.argv[2:])
     if '--candida' in sys.argv[2:]:
         return candida(T, '--davvero' in sys.argv[2:])
     shots, ipad, video = {}, {}, {}

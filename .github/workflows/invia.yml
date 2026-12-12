@@ -8,7 +8,8 @@ on:
         default: false
   push:
     # Claude: a push on invia-prova only reads and says what it would do; a push on invia-asc sends the version to App Review
-    branches: [invia-prova, invia-asc]
+    branches: [invia-prova, invia-asc, evento-prova, evento-asc]
+    # evento-prova / evento-asc: the same for the in-app event alone, in a submission of its own (carica.py --evento)
 jobs:
   invia:
     runs-on: ubuntu-24.04
@@ -26,10 +27,11 @@ jobs:
           APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
           APPSTORE_P8: ${{ secrets.APPSTORE_P8 }}
-          DAVVERO: ${{ github.ref_name == 'invia-asc' || inputs.davvero == true }}
+          DAVVERO: ${{ github.ref_name == 'invia-asc' || github.ref_name == 'evento-asc' || inputs.davvero == true }}
+          COSA: ${{ startsWith(github.ref_name, 'evento') && '--evento' || '--invia' }}
         run: |
           if [ "$DAVVERO" = true ]; then
-            python scheda/carica.py scheda --invia --davvero
+            python scheda/carica.py scheda $COSA --davvero
           else
-            python scheda/carica.py scheda --invia
+            python scheda/carica.py scheda $COSA
           fi
