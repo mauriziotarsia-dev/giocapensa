@@ -147,5 +147,89 @@
    "schermate": "zh-Hant"
   }
  },
- "note_revisione": "Giocapensa is a set of seven logic games for children aged 3 to 5 who cannot read yet. Everything runs locally from files bundled in the app: there is no login, no network access, no ads, no in-app purchases and no data collection; progress is stored only on the device. The app contains 760 generated and verified puzzle levels and works fully offline. Version 1.2 adds the seventh game, Peekaboo (cover a house with wall pieces so that every animal looks out of a window), and seasonal Christmas decorations from 1 December to 6 January, which can be switched off in the settings.\n\nWhere the law requires age assurance (for example in Texas), the app calls Apple's Declared Age Range API once at launch (isEligibleForAgeFeatures, then requestAgeRange). The answer stays on the device and is not stored, and no feature depends on it, since all content is for young children.\n\nThe voice in the Stickers game (it names the stickers, says where they go and counts them) uses the speech voices built into iOS. The gear icon on the home screen opens the settings (sounds, music, voice, language, help) and the in-app privacy and information pages. The only link outside the app is «Rate Giocapensa on the App Store» in the settings (the App Store write-review URL), behind a parental gate: a multiplication the adult has to type on a keypad. The settings also show, once, a short note from the developer inviting a rating, which can be dismissed; nothing about ratings ever appears during play.\n\nKids Category (Guideline 1.3): no third-party analytics, no advertising, no data shared with third parties, and no user or device data collected for any purpose. The only third-party components are the open-source Capacitor runtime (MIT) and the bundled Overpass typeface (SIL OFL), neither of which collects anything. App Privacy: Data Not Collected."
+ "note_revisione": "Giocapensa is a set of seven logic games for children aged 3 to 5 who cannot read yet. Everything runs locally from files bundled in the app: there is no login, no network access, no ads, no in-app purchases and no data collection; progress is stored only on the device. The app contains 760 generated and verified puzzle levels and works fully offline. Version 1.2 adds the seventh game, Peekaboo (cover a house with wall pieces so that every animal looks out of a window), and seasonal Christmas decorations from 1 December to 6 January, which can be switched off in the settings.\n\nWhere the law requires age assurance (for example in Texas), the app calls Apple's Declared Age Range API once at launch (isEligibleForAgeFeatures, then requestAgeRange). The answer stays on the device and is not stored, and no feature depends on it, since all content is for young children.\n\nThe voice in the Stickers game (it names the stickers, says where they go and counts them) uses the speech voices built into iOS. The gear icon on the home screen opens the settings (sounds, music, voice, language, help) and the in-app privacy and information pages. The only link outside the app is «Rate Giocapensa on the App Store» in the settings (the App Store write-review URL), behind a parental gate: a multiplication the adult has to type on a keypad. The settings also show, once, a short note from the developer inviting a rating, which can be dismissed; nothing about ratings ever appears during play.\n\nKids Category (Guideline 1.3): no third-party analytics, no advertising, no data shared with third parties, and no user or device data collected for any purpose. The only third-party components are the open-source Capacitor runtime (MIT) and the bundled Overpass typeface (SIL OFL), neither of which collects anything. App Privacy: Data Not Collected.",
+ "ipad": true,
+ "evento": {
+  "referenceName": "Nuovo gioco: Cucù (1.2)",
+  "badge": "MAJOR_UPDATE",
+  "purpose": "APPROPRIATE_FOR_ALL_USERS",
+  "priority": "HIGH",
+  "purchaseRequirement": "NO_COST_ASSOCIATED",
+  "primaryLocale": "en-GB",
+  "publishStart": "2026-12-15T08:00:00Z",
+  "eventStart": "2026-12-15T08:00:00Z",
+  "eventEnd": "2027-01-13T08:00:00Z",
+  "lingue": {
+   "en-GB": {
+    "name": "New game: Peekaboo",
+    "short": "Help every animal look out of a window",
+    "long": "Cover the house with wall pieces so every window has its animal. 120 logic levels for ages 3 and up, with no ads."
+   },
+   "en-US": {
+    "name": "New game: Peekaboo",
+    "short": "Help every animal look out of a window",
+    "long": "Cover the house with wall pieces so every window has its animal. 120 logic levels for ages 3 and up, with no ads."
+   },
+   "en-CA": {
+    "name": "New game: Peekaboo",
+    "short": "Help every animal look out of a window",
+    "long": "Cover the house with wall pieces so every window has its animal. 120 logic levels for ages 3 and up, with no ads."
+   },
+   "it": {
+    "name": "Nuovo gioco: Cucù",
+    "short": "Ogni animale si affaccia alla sua finestra",
+    "long": "Copri la casa con i pezzi di muro: ogni finestra va su un animale. 120 livelli di logica dai 3 anni, senza pubblicità."
+   },
+   "es-ES": {
+    "name": "Juego nuevo: Cucú",
+    "short": "Cada animal se asoma a su ventana",
+    "long": "Cubre la casa con piezas de pared: cada ventana va sobre un animal. 120 niveles de lógica desde 3 años, sin anuncios."
+   },
+   "es-MX": {
+    "name": "Juego nuevo: Cucú",
+    "short": "Cada animal se asoma a su ventana",
+    "long": "Cubre la casa con piezas de pared: cada ventana va sobre un animal. 120 niveles de lógica desde 3 años, sin anuncios."
+   },
+   "pt-BR": {
+    "name": "Jogo novo: Cadê? Achou!",
+    "short": "Cada animal aparece na sua janela",
+    "long": "Cubra a casa com peças de parede: cada janela sobre um animal. 120 níveis de lógica a partir de 3 anos, sem anúncios."
+   },
+   "pt-PT": {
+    "name": "Jogo novo: Cadê? Achou!",
+    "short": "Cada animal aparece na sua janela",
+    "long": "Cubra a casa com peças de parede: cada janela sobre um animal. 120 níveis de lógica a partir de 3 anos, sem anúncios."
+   },
+   "fr-FR": {
+    "name": "Nouveau jeu : Coucou",
+    "short": "Chaque animal se montre à sa fenêtre",
+    "long": "Recouvre la maison de pièces de mur : une fenêtre sur chaque animal. 120 niveaux de logique dès 3 ans, sans publicité."
+   },
+   "fr-CA": {
+    "name": "Nouveau jeu : Coucou",
+    "short": "Chaque animal se montre à sa fenêtre",
+    "long": "Recouvre la maison de pièces de mur : une fenêtre sur chaque animal. 120 niveaux de logique dès 3 ans, sans publicité."
+   },
+   "de-DE": {
+    "name": "Neues Spiel: Kuckuck",
+    "short": "Jedes Tier schaut aus seinem Fenster",
+    "long": "Bedecke das Haus mit Mauerteilen: Jedes Fenster kommt auf ein Tier. 120 Logik-Level ab 3 Jahren, ohne Werbung."
+   },
+   "ja": {
+    "name": "新しいゲーム「いないいないばあ」",
+    "short": "どうぶつがみんな窓から顔を出すよ",
+    "long": "かべのピースで家をおおって、どの窓にもどうぶつがいるようにしよう。3歳からの論理パズル120レベル、広告なし。"
+   },
+   "zh-Hans": {
+    "name": "新游戏：躲猫猫",
+    "short": "让每只动物都从窗户探出头来",
+    "long": "用墙壁拼块盖满房子，让每扇窗户都有一只动物。适合3岁以上的120个逻辑关卡，没有广告。"
+   },
+   "zh-Hant": {
+    "name": "新遊戲：躲貓貓",
+    "short": "讓每隻動物都從窗戶探出頭來",
+    "long": "用牆壁拼塊蓋滿房子，讓每扇窗戶都有一隻動物。適合3歲以上的120個邏輯關卡，沒有廣告。"
+   }
+  }
+ }
 }

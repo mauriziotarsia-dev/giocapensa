@@ -2,8 +2,9 @@
 """Fills Giocapensa's App Store listing through the App Store Connect API.
 
 For every language in testi.json it sets name, subtitle and privacy policy URL (app information),
-description, keywords, promotional text and support URL (the version being prepared), and the
-6.9-inch screenshots; it also sets categories and copyright. Price, countries, age rating, app
+description, keywords, promotional text and support URL (the version being prepared), the 6.9-inch
+iPhone screenshots, the 13-inch iPad screenshots (schermate-ipad/), the app previews (anteprime/) and the in-app event
+of testi.json («evento», pictures in evento/); it also sets categories and copyright. Price, countries, age rating, app
 privacy, review contact and the submission stay manual in App Store Connect.
 It can run again at any time: texts are rewritten, screenshots are replaced only where they differ.
 
@@ -11,7 +12,8 @@ Environment: APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_P8 (text of the .p8 k
 optional VERSIONE (version to fill, e.g. 1.1; default: «versione» of testi.json, else the one being prepared; a version
 that does not exist yet is created), USCITA (--invia: release date, e.g. 2026-12-08; default: «uscita» of testi.json; empty: as soon as it is approved),
 ASC_API (tests only).
-usage: python3 carica.py [folder with testi.json and schermate/] [--stato | --reinvia [--davvero] | --invia [--davvero] | --candida [--davvero]]
+usage: python3 carica.py [folder with testi.json and schermate/] [--stato | --reinvia [--davvero] | --ritira [--davvero] | --invia [--davvero] | --candida [--davvero]]
+--ritira takes the version waiting for review out of the queue, so it can change (workflow «Ritiro dalla revisione»).
 --stato only reads: versions, builds, review submissions and countries, as annotations (workflow «Stato su App Store Connect»).
 --reinvia sends a rejected version back to App Review with the review notes of testi.json (workflow «Reinvio alla
 revisione»); without --davvero it only reads and says what it would do.
@@ -27,6 +29,9 @@ API = os.environ.get('ASC_API', 'https://api.appstoreconnect.apple.com').rstrip(
 DIR = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__)))
 EDITABLE = {'PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'}
 DISPLAY = 'APP_IPHONE_67'            # the 6.9-inch slot of App Store Connect (1320 x 2868)
+DISPLAY_IPAD = 'APP_IPAD_PRO_3GEN_129'   # the 13-inch iPad slot (2048 x 2732), needed since the app runs on iPad (1.2)
+PREVIEW = 'IPHONE_67'                 # app previews (886 x 1920 videos) for the 6.9-inch iPhone
+POSTER = '00:00:07:00'                # the frame shown before the video plays: Peekaboo, pieces going on the house
 SUMMARY = []                          # rows for the run page
 
 
@@ -199,7 +204,7 @@ def put_part(op, data):
             conn.close()
         if attempt < 4:
             time.sleep(4 * (attempt + 1))
-    raise Apple('invio di una schermata non riuscito (%s)' % err)
+    raise Apple('invio di un file ad Apple non riuscito (%s)' % err)
 
 
 def upload(set_id, path, checksum):
@@ -210,6 +215,102 @@ def upload(set_id, path, checksum):
         put_part(op, data)
     call('PATCH', '/v1/appScreenshots/' + res['id'], {'data': {'type': 'appScreenshots', 'id': res['id'], 'attributes': {'uploaded': True, 'sourceFileChecksum': checksum}}})
     return res['id']
+
+
+def upload_preview(set_id, path, checksum):
+    data = open(path, 'rb').read()
+    res = call('POST', '/v1/appPreviews', {'data': {'type': 'appPreviews', 'attributes': {'fileName': os.path.basename(path), 'fileSize': len(data), 'mimeType': 'video/mp4',
+                                                                                     'previewFrameTimeCode': POSTER},
+                                                    'relationships': {'appPreviewSet': rel('appPreviewSets', set_id)}}})['data']
+    for op in res['attributes'].get('uploadOperations') or []:
+        put_part(op, data)
+    call('PATCH', '/v1/appPreviews/' + res['id'], {'data': {'type': 'appPreviews', 'id': res['id'], 'attributes': {'uploaded': True, 'sourceFileChecksum': checksum}}})
+    return res['id']
+
+
+def media_sets(vloc_id, kind, display, files):
+    """Puts these files (in this order) in the set of this display of one language: screenshots or app previews.
+    Returns None when Apple already has exactly these files, else (set id, new ids) for the check that follows."""
+    if kind == 'shots':
+        path, key, attr = 'appScreenshotSets', 'appScreenshots', 'screenshotDisplayType'
+    else:
+        path, key, attr = 'appPreviewSets', 'appPreviews', 'previewType'
+    sets = items('/v1/appStoreVersionLocalizations/%s/%s' % (vloc_id, path))
+    s = next((x for x in sets if x['attributes'].get(attr) == display), None)
+    if s is None:
+        s = call('POST', '/v1/' + path, {'data': {'type': path, 'attributes': {attr: display},
+                                                  'relationships': {'appStoreVersionLocalization': rel('appStoreVersionLocalizations', vloc_id)}}})['data']
+    old = items('/v1/%s/%s/%s' % (path, s['id'], key))
+    sums = [md5(f) for f in files]
+    if [x['attributes'].get('sourceFileChecksum') for x in old] == sums and all(((x['attributes'].get('assetDeliveryState') or {}).get('state')) == 'COMPLETE' for x in old):
+        return None
+    for x in old:
+        call('DELETE', '/v1/%s/%s' % (key, x['id']))
+    up = upload if kind == 'shots' else upload_preview
+    return s['id'], [up(s['id'], f, h) for f, h in zip(files, sums)]
+
+
+def territories(app):
+    av = call('GET', '/v1/apps/%s/appAvailabilityV2' % app)['data']['id']
+    on, off = [], []
+    for t in items('/v2/appAvailabilities/%s/territoryAvailabilities' % av, {'include': 'territory'}):
+        tid = (((t.get('relationships') or {}).get('territory') or {}).get('data') or {}).get('id', '?')
+        (on if (t.get('attributes') or {}).get('available') else off).append(tid)
+    return sorted(on), sorted(off)
+
+
+EVENT_OPEN = ('DRAFT', 'READY_FOR_REVIEW', 'REJECTED')
+
+
+def find_event(app, name):
+    ev = [e for e in items('/v1/apps/%s/appEvents' % app) if (e.get('attributes') or {}).get('referenceName') == name]
+    return ev[0] if ev else None
+
+
+def evento(T, app):
+    """The in-app event of testi.json («evento»): created if missing, with its schedule in every country where the app is
+    sold, its texts in every language and the two pictures (event card 1920 x 1080, details page 1080 x 1920) in evento/.
+    It is sent to App Review together with the version, by --invia. An event already in review or approved is left alone."""
+    E = T.get('evento')
+    if not E:
+        return
+    card, page = os.path.join(DIR, 'evento', 'card.png'), os.path.join(DIR, 'evento', 'details.png')
+    if not (os.path.isfile(card) and os.path.isfile(page)):
+        fail('Mancano le immagini dell\'evento in scheda/evento/ (card.png e details.png).')
+    ev = find_event(app, E['referenceName'])
+    if ev and (ev.get('attributes') or {}).get('eventState') not in EVENT_OPEN:
+        note('notice', 'Evento', '«%s» è %s: non lo tocco.' % (E['referenceName'], ev['attributes'].get('eventState')))
+        return
+    on, _ = territories(app)
+    attrs = {'referenceName': E['referenceName'], 'badge': E['badge'], 'primaryLocale': E['primaryLocale'], 'priority': E['priority'],
+             'purpose': E['purpose'], 'purchaseRequirement': E['purchaseRequirement'],
+             'territorySchedules': [{'territories': on, 'publishStart': E['publishStart'], 'eventStart': E['eventStart'], 'eventEnd': E['eventEnd']}]}
+    if ev:
+        call('PATCH', '/v1/appEvents/' + ev['id'], {'data': {'type': 'appEvents', 'id': ev['id'], 'attributes': attrs}})
+    else:
+        ev = call('POST', '/v1/appEvents', {'data': {'type': 'appEvents', 'attributes': attrs, 'relationships': {'app': rel('apps', app)}}})['data']
+    have = {x['attributes']['locale']: x['id'] for x in items('/v1/appEvents/%s/localizations' % ev['id'])}
+    sent = 0
+    for loc, L in E['lingue'].items():
+        lid, _ = upsert('appEventLocalizations', have, loc, {'name': L['name'], 'shortDescription': L['short'], 'longDescription': L['long']}, 'appEvent', 'appEvents', ev['id'])
+        old = items('/v1/appEventLocalizations/%s/appEventScreenshots' % lid)
+        for kind, path in (('EVENT_CARD', card), ('EVENT_DETAILS_PAGE', page)):
+            data = open(path, 'rb').read()
+            mine = [x for x in old if (x.get('attributes') or {}).get('appEventAssetType') == kind]
+            if len(mine) == 1 and mine[0]['attributes'].get('fileSize') == len(data) and mine[0]['attributes'].get('fileName') == os.path.basename(path) \
+                    and ((mine[0]['attributes'].get('assetDeliveryState') or {}).get('state')) == 'COMPLETE':
+                continue
+            for x in mine:
+                call('DELETE', '/v1/appEventScreenshots/' + x['id'])
+            res = call('POST', '/v1/appEventScreenshots', {'data': {'type': 'appEventScreenshots', 'attributes': {'fileName': os.path.basename(path), 'fileSize': len(data), 'appEventAssetType': kind},
+                                                                    'relationships': {'appEventLocalization': rel('appEventLocalizations', lid)}}})['data']
+            for op in res['attributes'].get('uploadOperations') or []:
+                put_part(op, data)
+            call('PATCH', '/v1/appEventScreenshots/' + res['id'], {'data': {'type': 'appEventScreenshots', 'id': res['id'], 'attributes': {'uploaded': True}}})
+            sent += 1
+    ev = call('GET', '/v1/appEvents/' + ev['id'])['data']
+    note('notice', 'Evento', '«%s» (%s): %s, dal %s al %s in %d paesi, %d lingue, immagini inviate %d.' % (
+        E['referenceName'], E['badge'], ev['attributes'].get('eventState'), E['eventStart'][:10], E['eventEnd'][:10], len(on), len(E['lingue']), sent))
 
 
 def find_app(T):
@@ -243,14 +344,16 @@ def stato(T):
             note('notice', 'Revisione', '%s (inviata %s)' % (a.get('state'), (a.get('submittedDate') or '-')[:16]))
 
     def paesi():
-        av = call('GET', '/v1/apps/%s/appAvailabilityV2' % app)['data']['id']
-        on, off = [], []
-        for t in items('/v2/appAvailabilities/%s/territoryAvailabilities' % av, {'include': 'territory'}):
-            tid = (((t.get('relationships') or {}).get('territory') or {}).get('data') or {}).get('id', '?')
-            (on if (t.get('attributes') or {}).get('available') else off).append(tid)
-        note('notice', 'Paesi', 'disponibile in %d; esclusi: %s' % (len(on), ', '.join(sorted(off)) or 'nessuno'))
+        on, off = territories(app)
+        note('notice', 'Paesi', 'disponibile in %d; esclusi: %s' % (len(on), ', '.join(off) or 'nessuno'))
 
-    for title, part in (('Versioni', versioni), ('Build', build), ('Revisione', revisioni), ('Paesi', paesi)):
+    def eventi():
+        for e in items('/v1/apps/%s/appEvents' % app)[-4:]:
+            a = e.get('attributes') or {}
+            sch = (a.get('territorySchedules') or [{}])[0]
+            note('notice', 'Evento', '«%s»: %s (dal %s al %s)' % (a.get('referenceName'), a.get('eventState'), (sch.get('eventStart') or '-')[:10], (sch.get('eventEnd') or '-')[:10]))
+
+    for title, part in (('Versioni', versioni), ('Build', build), ('Revisione', revisioni), ('Paesi', paesi), ('Eventi', eventi)):
         try:
             part()
         except (Apple, KeyError, TypeError) as e:
@@ -328,11 +431,13 @@ def ritira(T, davvero):
     if len(subs) != 1:
         fail('Mi aspettavo una sola richiesta in attesa di revisione, ne ho trovate %d: non tocco niente.' % len(subs))
     sub = subs[0]
-    res = call('GET', '/v1/reviewSubmissions/%s/items' % sub['id'], query={'include': 'appStoreVersion', 'limit': 50})
+    res = call('GET', '/v1/reviewSubmissions/%s/items' % sub['id'], query={'include': 'appStoreVersion,appEvent', 'limit': 50})
     elementi = [x for x in res.get('data') or [] if state(x) != 'REMOVED']
-    vers = [(((x.get('relationships') or {}).get('appStoreVersion') or {}).get('data') or {}).get('id') for x in elementi]
-    if len(elementi) != 1 or not vers[0]:
-        fail('Nella richiesta mi aspettavo solo la versione dell\'app: trovo altro, quindi non tocco niente.')
+    link = lambda x, k: (((x.get('relationships') or {}).get(k) or {}).get('data') or {}).get('id')
+    vers = [link(x, 'appStoreVersion') for x in elementi if link(x, 'appStoreVersion')]
+    altro = [x for x in elementi if not link(x, 'appStoreVersion') and not link(x, 'appEvent')]
+    if len(vers) != 1 or altro:
+        fail('Nella richiesta mi aspettavo la versione dell\'app (ed eventualmente l\'evento): trovo altro, quindi non tocco niente.')
     ver = call('GET', '/v1/appStoreVersions/' + vers[0])['data']
     if ver['attributes'].get('versionString') != want:
         fail('La richiesta in attesa è della versione %s, non della %s: non tocco niente.' % (ver['attributes'].get('versionString'), want))
@@ -404,6 +509,22 @@ def invia(T, davvero):
     if not any((((x.get('relationships') or {}).get('appStoreVersion') or {}).get('data') or {}).get('id') == ver['id'] for x in have):
         call('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {
             'reviewSubmission': rel('reviewSubmissions', sub['id']), 'appStoreVersion': rel('appStoreVersions', ver['id'])}}})
+    E = T.get('evento')
+    if E:
+        try:
+            ev = find_event(app, E['referenceName'])
+            if not ev:
+                note('warning', 'Evento', '«%s» non c\'è in App Store Connect: prima si compila la scheda. Invio la versione senza evento.' % E['referenceName'])
+            elif ev['attributes'].get('eventState') in EVENT_OPEN:
+                if not any((((x.get('relationships') or {}).get('appEvent') or {}).get('data') or {}).get('id') == ev['id']
+                           for x in call('GET', '/v1/reviewSubmissions/%s/items' % sub['id'], query={'include': 'appEvent', 'limit': 20}).get('data') or []):
+                    call('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {
+                        'reviewSubmission': rel('reviewSubmissions', sub['id']), 'appEvent': rel('appEvents', ev['id'])}}})
+                note('notice', tit, 'evento «%s» aggiunto alla richiesta' % E['referenceName'])
+            else:
+                note('notice', tit, 'evento «%s» già %s: resta com\'è' % (E['referenceName'], ev['attributes'].get('eventState')))
+        except Apple as e:
+            note('warning', 'Evento', 'non aggiunto alla richiesta (%s): la versione parte lo stesso.' % e)
     call('PATCH', '/v1/reviewSubmissions/' + sub['id'], {'data': {'type': 'reviewSubmissions', 'id': sub['id'], 'attributes': {'submitted': True}}})
     time.sleep(5)
     s2 = call('GET', '/v1/reviewSubmissions/' + sub['id'])['data']
@@ -468,12 +589,16 @@ def main():
         return invia(T, '--davvero' in sys.argv[2:])
     if '--candida' in sys.argv[2:]:
         return candida(T, '--davvero' in sys.argv[2:])
-    shots = {}
+    shots, ipad, video = {}, {}, {}
     for loc, L in T['lingue'].items():
         files = sorted(glob.glob(os.path.join(DIR, 'schermate', L['schermate'], '*.png')))
         if not files:
             fail('Mancano le schermate nella cartella scheda/schermate/%s.' % L['schermate'])
         shots[loc] = files
+        ipad[loc] = sorted(glob.glob(os.path.join(DIR, 'schermate-ipad', L['schermate'], '*.jpg')) + glob.glob(os.path.join(DIR, 'schermate-ipad', L['schermate'], '*.png')))
+        video[loc] = sorted(glob.glob(os.path.join(DIR, 'anteprime', L['schermate'], '*.mp4')))
+    if T.get('ipad') and not all(ipad.values()):
+        fail('L\'app gira anche su iPad: mancano le schermate per iPad in scheda/schermate-ipad/ (%s).' % ', '.join(l for l, f in ipad.items() if not f))
 
     found = find_app(T)
     app = found['id']
@@ -528,56 +653,56 @@ def main():
             note('warning', 'Parole chiave', '%s: Apple ha rifiutato le parole chiave così lunghe, ho messo solo le prime %d. Risposta di Apple: %s' % (loc, short.count(',') + 1, e))
         print('%-8s descrizione e parole chiave: %s' % (loc, what), flush=True)
 
-    sent, same, pending = 0, 0, []
-    for loc, files in shots.items():
-        sets = items('/v1/appStoreVersionLocalizations/%s/appScreenshotSets' % vloc[loc])
-        s = next((x for x in sets if x['attributes'].get('screenshotDisplayType') == DISPLAY), None)
-        if s is None:
-            s = call('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': DISPLAY},
-                                                                 'relationships': {'appStoreVersionLocalization': rel('appStoreVersionLocalizations', vloc[loc])}}})['data']
-        old = items('/v1/appScreenshotSets/%s/appScreenshots' % s['id'])
-        sums = [md5(f) for f in files]
-        if [x['attributes'].get('sourceFileChecksum') for x in old] == sums and all(((x['attributes'].get('assetDeliveryState') or {}).get('state')) == 'COMPLETE' for x in old):
-            same += len(files)
-            print('%-8s schermate: già queste' % loc, flush=True)
-            continue
-        for x in old:
-            call('DELETE', '/v1/appScreenshots/' + x['id'])
-        ids = [upload(s['id'], f, h) for f, h in zip(files, sums)]
-        sent += len(ids)
-        pending.append((loc, s['id'], ids))
-        print('%-8s schermate: %d inviate' % (loc, len(ids)), flush=True)
+    sent, same, pending = {'shots': 0, 'ipad': 0, 'video': 0}, {'shots': 0, 'ipad': 0, 'video': 0}, []
+    WHAT = {'shots': ('shots', DISPLAY, 'schermate iPhone'), 'ipad': ('shots', DISPLAY_IPAD, 'schermate iPad'), 'video': ('video', PREVIEW, 'video')}
+    for group, table in (('shots', shots), ('ipad', ipad), ('video', video)):
+        kind, display, label = WHAT[group]
+        for loc, files in table.items():
+            if not files:
+                continue
+            got = media_sets(vloc[loc], kind, display, files)
+            if got is None:
+                same[group] += len(files)
+                print('%-8s %s: già questi' % (loc, label), flush=True)
+                continue
+            sent[group] += len(got[1])
+            pending.append((loc, kind, label, got[0], got[1]))
+            print('%-8s %s: %d inviati' % (loc, label, len(got[1])), flush=True)
 
-    # Apple checks every image: wait for the verdict, then fix the order
-    deadline, late = time.time() + 900, []
-    for loc, set_id, ids in pending:
+    # Apple checks every image and video: wait for the verdict, then fix the order
+    deadline, late = time.time() + 1500, []
+    for loc, kind, label, set_id, ids in pending:
+        path, key = ('appScreenshotSets', 'appScreenshots') if kind == 'shots' else ('appPreviewSets', 'appPreviews')
         while True:
-            now = {x['id']: x for x in items('/v1/appScreenshotSets/%s/appScreenshots' % set_id)}
+            now = {x['id']: x for x in items('/v1/%s/%s/%s' % (path, set_id, key))}
             st = {i: ((now.get(i, {}).get('attributes') or {}).get('assetDeliveryState') or {}) for i in ids}
-            bad = [(i, v) for i, v in st.items() if v.get('state') == 'FAILED']
+            vs = {i: ((now.get(i, {}).get('attributes') or {}).get('videoDeliveryState') or {}) for i in ids}
+            bad = [(i, v) for i, v in list(st.items()) + list(vs.items()) if v.get('state') == 'FAILED']
             if bad:
                 why = '; '.join(' '.join(filter(None, (e.get('code'), e.get('description') or e.get('detail')))) for _, v in bad for e in (v.get('errors') or [])) or 'motivo non indicato'
-                fail('Apple ha scartato %s di %s: %s' % ('1 schermata' if len(bad) == 1 else '%d schermate' % len(bad), loc, why))
+                fail('Apple ha scartato %s di %s (%s): %s' % ('1 file' if len(bad) == 1 else '%d file' % len(bad), loc, label, why))
             if all(v.get('state') == 'COMPLETE' for v in st.values()):
                 break
             if time.time() > deadline:
-                late.append(loc)
+                late.append('%s (%s)' % (loc, label))
                 break
             time.sleep(float(os.environ.get('ASC_POLL', 8)))
         if [x for x in now if x in ids] != ids:
-            call('PATCH', '/v1/appScreenshotSets/%s/relationships/appScreenshots' % set_id, {'data': [{'type': 'appScreenshots', 'id': i} for i in ids]})
+            call('PATCH', '/v1/%s/%s/relationships/%s' % (path, set_id, key), {'data': [{'type': key, 'id': i} for i in ids]})
     if late:
-        note('warning', 'Schermate', 'Apple sta ancora controllando le schermate di: %s. Di solito finisce da sola; se in App Store Connect restano vuote, rilancia il flusso.' % ', '.join(late))
+        note('warning', 'Schermate e video', 'Apple sta ancora controllando: %s. Di solito finisce da sola; se in App Store Connect restano vuoti, rilancia il flusso.' % ', '.join(late))
 
+    evento(T, app)
     langs = len(T['lingue'])
-    note('notice', 'Scheda compilata', '%d lingue: testi, categorie e copyright a posto; schermate inviate %d, già presenti %d.' % (langs, sent, same))
+    note('notice', 'Scheda compilata', '%d lingue: testi, categorie e copyright a posto; inviati %d schermate iPhone, %d schermate iPad, %d video; già presenti %d, %d, %d.' % (
+        langs, sent['shots'], sent['ipad'], sent['video'], same['shots'], same['ipad'], same['video']))
     builds(app, ver['attributes'].get('versionString'))
     out = os.environ.get('GITHUB_STEP_SUMMARY')
     if out:
         with open(out, 'a', encoding='utf-8') as f:
-            f.write('## Scheda App Store compilata\n\n| Lingua | Nome | Sottotitolo | Schermate |\n| --- | --- | --- | --- |\n')
+            f.write('## Scheda App Store compilata\n\n| Lingua | Nome | Sottotitolo | iPhone | iPad | Video |\n| --- | --- | --- | --- | --- | --- |\n')
             for loc, L in T['lingue'].items():
-                f.write('| %s | %s | %s | %d |\n' % (loc, L['name'], L['subtitle'], len(shots[loc])))
+                f.write('| %s | %s | %s | %d | %d | %d |\n' % (loc, L['name'], L['subtitle'], len(shots[loc]), len(ipad[loc]), len(video[loc])))
             f.write('\nRestano a mano in App Store Connect: classificazione per età, diritti sui contenuti, prezzo e disponibilità, privacy dell\'app, dati per la revisione, build e invio.\n')
 
 
