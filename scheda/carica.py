@@ -288,7 +288,7 @@ def evento(T, app):
         return
     on, _ = territories(app)
     attrs = {'referenceName': E['referenceName'], 'badge': E['badge'], 'primaryLocale': E['primaryLocale'], 'priority': E['priority'],
-             'purpose': E['purpose'], 'purchaseRequirement': E['purchaseRequirement'],
+             'purpose': E['purpose'], 'purchaseRequirement': E['purchaseRequirement'], 'deepLink': E['deepLink'],
              'territorySchedules': [{'territories': on, 'publishStart': E['publishStart'], 'eventStart': E['eventStart'], 'eventEnd': E['eventEnd']}]}
     if ev:
         call('PATCH', '/v1/appEvents/' + ev['id'], {'data': {'type': 'appEvents', 'id': ev['id'], 'attributes': attrs}})
@@ -325,6 +325,8 @@ def evento_invia(T, davvero):
     tit = 'Evento' if davvero else 'Prova dell\'evento'
     E = T.get('evento') or fail('In testi.json non c\'è nessun evento.')
     app = find_app(T)['id']
+    if davvero:
+        evento(T, app)
     ev = find_event(app, E['referenceName']) or fail('L\'evento «%s» non c\'è in App Store Connect: prima si compila la scheda.' % E['referenceName'])
     a = ev['attributes']
     sch = (a.get('territorySchedules') or [{}])[0]
@@ -560,6 +562,7 @@ def invia(T, davvero):
     E = T.get('evento')
     if E:
         try:
+            evento(T, app)                           # texts, schedule and link as testi.json says now
             ev = find_event(app, E['referenceName'])
             if not ev:
                 note('warning', 'Evento', '«%s» non c\'è in App Store Connect: prima si compila la scheda. Invio la versione senza evento.' % E['referenceName'])

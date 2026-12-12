@@ -156,6 +156,7 @@
   "priority": "HIGH",
   "purchaseRequirement": "NO_COST_ASSOCIATED",
   "primaryLocale": "en-GB",
+  "deepLink": "giocapensa://cucu",
   "publishStart": "2026-12-15T08:00:00Z",
   "eventStart": "2026-12-15T08:00:00Z",
   "eventEnd": "2027-01-13T08:00:00Z",
