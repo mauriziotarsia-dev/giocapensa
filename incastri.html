@@ -615,8 +615,10 @@ window.Kit = (function () {
       if (saved && typeof saved === 'object') {
         if (saved.best && typeof saved.best === 'object') Object.keys(saved.best).forEach(function (q) { var n = +saved.best[q]; if (isFinite(n) && n > 0) data.best[q] = Math.floor(n); });
         if (typeof saved.last === 'number' && saved.last >= 0) data.last = Math.floor(saved.last);
+        if (c.rev && !(saved.rev >= c.rev) && c.renew) c.renew(data, +saved.rev || 0);   // some levels have changed since this progress was saved: the game drops the records that no longer mean anything
       }
     } catch (e) {}
+    if (c.rev) data.rev = c.rev;                                  // rev: the revision of the levels, kept with the progress
     $('lblMoves').textContent = c.moveLabel || L('Mosse', 'Moves');
     if (window.KIT_HOME) { $('btnHome').hidden = false; $('btnHome').setAttribute('href', window.KIT_HOME); }
     $('btnUndo').addEventListener('click', function () { if (!won && cfg.canUndo()) { cfg.clearHint(); cfg.undo(); setStatus(''); } });
