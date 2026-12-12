@@ -202,5 +202,105 @@ footer{margin-top:30px; color:var(--ink-2); font-size:.875rem}
   [].forEach.call(document.querySelectorAll('a[href="privacy.html"]'), function (x) { x.setAttribute('href', 'privacy.html?store'); });
 })();
 </script>
+<script id="natale">
+/* Christmas. From 1 December to 6 January every page gets a string of lights along the top, a little snow and, here and
+   there, a red hat. Only the looks change: games, rules, levels and sounds stay as they are. The switch «Addobbi di Natale»
+   in the settings turns it all off (giocapensa.opzioni, natale: false). The choice is read straight from localStorage, so the
+   pages without the settings module (privacy, info) follow it too. The copies of those two pages that the App Store links to
+   (…?store) stay plain. Other scripts ask window.NATALE: stagione (it is that time of the year), attivo (decorations on),
+   cappello() (the red hat as SVG). */
+(function () {
+  'use strict';
+  var INK = '#4A3B52', RED = '#EE5E4D';
+  function inSeason(d) { var m = d.getMonth(), g = d.getDate(); return m === 11 || (m === 0 && g <= 6); }
+  var season = inSeason(new Date()), wanted = true;
+  try { var o = JSON.parse(localStorage.getItem('giocapensa.opzioni') || 'null'); if (o && o.natale === false) wanted = false; } catch (e) {}
+  var on = season && wanted && !/[?&#]store\b/.test(location.href);
+  // The red hat: (x, y) is the middle of its white brim, w the width of the brim, tilt the degrees it leans; flip: the tip falls to the left.
+  function hat(x, y, w, tilt, flip) {
+    return '<g class="nat-hat" transform="translate(' + x + ' ' + y + ') rotate(' + (tilt || 0) + ') scale(' + ((flip ? -1 : 1) * w / 44).toFixed(3) + ' ' + (w / 44).toFixed(3) + ')">' +
+      '<path d="M-17 -3C-15 -24 -3 -36 11 -35C22 -34 29 -27 31 -15C25 -21 19 -22 14 -19C17 -13 18 -8 18 -3Z" fill="' + RED + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M-9 -10C-6 -20 0 -27 8 -29" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>' +
+      '<circle cx="31" cy="-13" r="7" fill="#fff" stroke="' + INK + '" stroke-width="3.6"/>' +
+      '<rect x="-22" y="-6" width="44" height="12" rx="6" fill="#fff" stroke="' + INK + '" stroke-width="4"/></g>';
+  }
+  window.NATALE = { stagione: season, attivo: on, cappello: hat };
+  if (!on) return;
+  document.documentElement.classList.add('natale');
+
+  var COL = ['#EE5E4D', '#FFD95A', '#8DD68A', '#7DB7F7', '#F2A65A', '#4FC3C7'];
+  // a string of lights: the wire hangs in loops, a bulb at the bottom of every loop and one where two loops meet
+  function lights(width) {
+    var s = '', wire = 'M-4 3', n = Math.ceil(width / 46) + 1, i, x;
+    for (i = 0; i < n; i++) { x = i * 46; wire += 'Q' + (x + 23) + ' 15 ' + (x + 46) + ' 3'; }
+    function bulb(bx, by, k) {
+      return '<g class="nat-b" style="--nd:' + (-(k % 5) * 0.55).toFixed(2) + 's"><rect x="' + (bx - 2.2) + '" y="' + by + '" width="4.4" height="3.6" rx="1" fill="' + INK + '"/>' +
+        '<path d="M' + bx + ' ' + (by + 3) + 'c4.6 0 5.2 5 3.4 8.4c-1 1.9 -2.2 2.8 -3.4 2.8s-2.4 -0.9 -3.4 -2.8c-1.8 -3.4 -1.2 -8.4 3.4 -8.4Z" fill="' + COL[k % COL.length] + '" stroke="' + INK + '" stroke-width="1.7"/>' +
+        '<path d="M' + (bx - 1.9) + ' ' + (by + 6.2) + 'q0.5 -1.6 1.7 -1.9" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".85"/></g>';
+    }
+    for (i = 0; i < n; i++) { x = i * 46; s += bulb(x + 23, 8.6, i * 2) + bulb(x + 46, 2.8, i * 2 + 1); }
+    return '<svg class="nat-luci" width="' + (n * 46) + '" height="26" viewBox="0 0 ' + (n * 46) + ' 26" aria-hidden="true"><path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".8"/>' + s + '</svg>';
+  }
+  // snow: a few flakes of different sizes, each with its own speed and sway
+  function snow(n, faint) {                                       // faint: behind a game the flakes are fewer and paler, so they never get in the way of what is written
+    var s = '', i, r = 7;
+    function rnd() { r = (r * 16807) % 2147483647; return r / 2147483647; }
+    for (i = 0; i < n; i++) {
+      var size = 5 + rnd() * 6, t = 11 + rnd() * 10;
+      s += '<i style="left:' + (rnd() * 100).toFixed(1) + '%;width:' + size.toFixed(1) + 'px;height:' + size.toFixed(1) + 'px;animation-duration:' + t.toFixed(1) + 's;animation-delay:' + (-rnd() * t).toFixed(1) + 's;--nx:' + ((rnd() - 0.5) * 60).toFixed(0) + 'px;opacity:' + ((faint ? 0.3 : 0.55) + rnd() * (faint ? 0.3 : 0.4)).toFixed(2) + '"></i>';
+    }
+    return s;
+  }
+  // a lump of snow lying on top of a card: used on the tiles of the home screen and on the blocks of the settings
+  function cap(wide) {
+    var d = wide ? 'M8 20C2 20 3 11 11 11C15 3 30 2 38 7C48 1 66 2 74 8C84 3 100 4 106 10C116 8 122 14 118 20C116 27 108 27 106 20C96 19 88 19 80 20C79 29 69 29 68 20C54 19 40 19 30 20C29 26 21 26 20 20Z'
+                 : 'M7 18C2 18 3 10 10 10C14 3 28 2 35 7C44 2 58 3 63 9C71 8 76 13 72 18C70 24 63 24 61 18C52 17 44 17 36 18C35 25 27 25 26 18Z';
+    return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (wide ? 124 : 78) + ' 30"><path d="' + d + '" fill="#fff" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/></svg>') + '")';
+  }
+  var HOLLY = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30"><path d="M19 17C13 10 13 6 6 4C8 9 3 10 3 15C8 15 9 20 15 21C16 19 18 18 19 17Z" fill="#62B660" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/><path d="M21 17C27 10 27 6 34 4C32 9 37 10 37 15C32 15 31 20 25 21C24 19 22 18 21 17Z" fill="#8DD68A" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16.5" cy="22" r="4" fill="' + RED + '" stroke="' + INK + '" stroke-width="2.2"/><circle cx="23.5" cy="22" r="4" fill="' + RED + '" stroke="' + INK + '" stroke-width="2.2"/><circle cx="20" cy="16.5" r="4" fill="' + RED + '" stroke="' + INK + '" stroke-width="2.2"/></svg>') + '")';
+  var CSS = '.nat-top{position:fixed; left:0; right:0; top:env(safe-area-inset-top,0px); height:26px; overflow:hidden; pointer-events:none; z-index:40; color:inherit}' +
+    'dialog .nat-top{position:absolute; top:0; z-index:3}' +
+    'body.nat-plain{position:relative} body.nat-plain > .nat-top{position:absolute; top:0}' +                    // on a page of text the lights stay at the top of the page and scroll away with it
+    // the lights get a lane of their own above the header of every page and of every full-screen list
+    '.natale .app{padding-top:calc(env(safe-area-inset-top,0px) + 27px)}' +
+    '.natale .sheet-head{padding-top:calc(env(safe-area-inset-top,0px) + 29px)}' +
+    '.natale body.nat-plain main{padding-top:calc(env(safe-area-inset-top,0px) + 36px)}' +
+    '.nat-luci{display:block; max-width:none}' +
+    '.nat-b{transform-box:fill-box; transform-origin:50% 0; animation:natGlow 2.8s ease-in-out infinite; animation-delay:var(--nd,0s)}' +
+    '@keyframes natGlow{0%,100%{opacity:.5}45%,60%{opacity:1}}' +
+    '.nat-neve{position:fixed; left:0; right:0; top:0; bottom:0; overflow:hidden; pointer-events:none; z-index:-1}' +
+    '.nat-neve.front{z-index:30}' +
+    'dialog .nat-neve{position:absolute; z-index:-1}' +
+    '.nat-neve i{position:absolute; top:-14px; border-radius:50%; background:#fff; box-shadow:0 0 0 1.5px rgba(111,160,214,.55); animation:natFall 14s linear infinite; will-change:transform}' +
+    '@keyframes natFall{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--nx,20px),52vh,0)}100%{transform:translate3d(0,106vh,0)}}' +
+    // snow on the cards of the home screen and of its settings
+    '.natale .tile,.natale .sheet .blk{position:relative}' +
+    '.natale .tile::before,.natale .tile::after,.natale #sheet .blk::before{content:""; position:absolute; pointer-events:none; background-repeat:no-repeat; background-size:100% 100%}' +
+    '.natale .tile::before{left:16px; top:-11px; width:78px; height:30px; background-image:' + cap(false) + '}' +
+    '.natale .tile::after{right:22px; top:-10px; width:52px; height:20px; background-image:' + cap(false) + '; transform:scaleX(-1)}' +
+    '.natale .tile.wide::before{width:124px; background-image:' + cap(true) + '}' +
+    '.natale .tile.wide::after{width:78px; height:30px; top:-11px}' +
+    '.natale #sheet .blk::before{right:18px; top:-12px; width:78px; height:30px; background-image:' + cap(false) + '}' +
+    '.natale #sheet .blk:nth-child(even)::before{right:auto; left:18px; width:124px; background-image:' + cap(true) + '}' +
+    '.natale #setTitle::after{content:""; display:inline-block; width:36px; height:27px; margin-left:8px; vertical-align:-5px; background:' + HOLLY + ' center/100% 100% no-repeat}' +
+    '@media (prefers-reduced-motion: reduce){.nat-b,.nat-neve i{animation:none !important} .nat-neve i{top:auto}}';
+
+  function setup() {
+    var st = document.createElement('style'); st.id = 'nat-css'; st.textContent = CSS; document.head.appendChild(st);
+    var w = Math.max(1200, window.screen ? screen.width : 0, window.innerWidth || 0), home = !!document.getElementById('btnSet'), plain = !!document.querySelector('article[lang]');   // plain: privacy and info, pages of text
+    if (plain) document.body.classList.add('nat-plain');
+    var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function dress(host, inside) {                                // lights along the top, and snow: in front of the home screen (the page with the settings button), behind a game and behind what a list says
+      var top = document.createElement('div'); top.className = 'nat-top'; top.setAttribute('aria-hidden', 'true'); top.innerHTML = lights(w); host.appendChild(top);
+      if (calm || plain) return;                                  // no falling snow for those who asked for less movement, and none over a page to be read
+      var sn = document.createElement('div'); sn.className = 'nat-neve' + (home && !inside ? ' front' : ''); sn.setAttribute('aria-hidden', 'true'); sn.innerHTML = snow(inside ? 10 : home ? 18 : 11, !home || inside); host.appendChild(sn);
+    }
+    dress(document.body, false);
+    [].forEach.call(document.querySelectorAll('dialog.sheet'), function (d) { dress(d, true); });   // a full-screen list covers the page: it gets its own
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+})();
+
+</script>
 </body>
 </html>
