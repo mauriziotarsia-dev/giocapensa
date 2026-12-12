@@ -316,6 +316,40 @@ def reinvia(T, davvero):
     note('notice', 'Reinviata', 'richiesta %s: %s; versione %s: %s' % (sub['id'], state(s2), v2['attributes'].get('versionString'), state(v2)))
 
 
+def ritira(T, davvero):
+    """--ritira: takes the version waiting for App Review out of the queue, as «Remove from Review» does in App Store Connect,
+    so that its texts can change; the version goes back to «Developer Rejected» with its build, and --invia sends it again.
+    It stops without touching anything unless there is exactly one submission waiting, holding only that version.
+    Without davvero it changes nothing and says what it would do."""
+    tit = 'Ritiro' if davvero else 'Prova del ritiro'
+    want = os.environ.get('VERSIONE', '').strip() or T.get('versione', '')
+    app = find_app(T)['id']
+    subs = [x for x in items('/v1/reviewSubmissions', {'filter[app]': app, 'filter[platform]': 'IOS'}) if state(x) in ('WAITING_FOR_REVIEW', 'IN_REVIEW')]
+    if len(subs) != 1:
+        fail('Mi aspettavo una sola richiesta in attesa di revisione, ne ho trovate %d: non tocco niente.' % len(subs))
+    sub = subs[0]
+    res = call('GET', '/v1/reviewSubmissions/%s/items' % sub['id'], query={'include': 'appStoreVersion', 'limit': 50})
+    elementi = [x for x in res.get('data') or [] if state(x) != 'REMOVED']
+    vers = [(((x.get('relationships') or {}).get('appStoreVersion') or {}).get('data') or {}).get('id') for x in elementi]
+    if len(elementi) != 1 or not vers[0]:
+        fail('Nella richiesta mi aspettavo solo la versione dell\'app: trovo altro, quindi non tocco niente.')
+    ver = call('GET', '/v1/appStoreVersions/' + vers[0])['data']
+    if ver['attributes'].get('versionString') != want:
+        fail('La richiesta in attesa è della versione %s, non della %s: non tocco niente.' % (ver['attributes'].get('versionString'), want))
+    note('notice', tit, 'richiesta %s: %s (inviata %s); versione %s: %s' % (sub['id'], state(sub), (sub['attributes'].get('submittedDate') or '-')[:16], want, state(ver)))
+    if not davvero:
+        note('notice', tit, 'nessuna modifica: con un push sul ramo ritira-asc la versione %s esce dalla coda della revisione e torna modificabile.' % want)
+        return
+    call('PATCH', '/v1/reviewSubmissions/' + sub['id'], {'data': {'type': 'reviewSubmissions', 'id': sub['id'], 'attributes': {'canceled': True}}})
+    for _ in range(12):
+        time.sleep(5)
+        s2 = call('GET', '/v1/reviewSubmissions/' + sub['id'])['data']
+        v2 = call('GET', '/v1/appStoreVersions/' + ver['id'])['data']
+        if state(v2) in EDITABLE:
+            break
+    note('notice', 'Ritirata', 'richiesta %s: %s; versione %s: %s' % (sub['id'], state(s2), want, state(v2)))
+
+
 def invia(T, davvero):
     """--invia: sends the version being prepared to App Review, as the version page of App Store Connect does: it picks the
     newest build of that version that Apple has finished checking, writes T['note_revisione'] in the review notes, sets the
@@ -428,6 +462,8 @@ def main():
         return stato(T)
     if '--reinvia' in sys.argv[2:]:
         return reinvia(T, '--davvero' in sys.argv[2:])
+    if '--ritira' in sys.argv[2:]:
+        return ritira(T, '--davvero' in sys.argv[2:])
     if '--invia' in sys.argv[2:]:
         return invia(T, '--davvero' in sys.argv[2:])
     if '--candida' in sys.argv[2:]:
