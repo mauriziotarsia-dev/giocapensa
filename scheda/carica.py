@@ -376,12 +376,12 @@ def stato(T):
     app = find_app(T)['id']
 
     def versioni():
-        for v in items('/v1/apps/%s/appStoreVersions' % app, {'filter[platform]': 'IOS'})[:4]:
+        for v in items('/v1/apps/%s/appStoreVersions' % app, {'filter[platform]': 'IOS'})[:2]:
             b = call('GET', '/v1/appStoreVersions/%s/build' % v['id']).get('data')
             note('notice', 'Versione ' + str(v['attributes'].get('versionString')), '%s; build scelta: %s' % (state(v), b['attributes'].get('version') if b else 'nessuna'))
 
     def build():
-        res = call('GET', '/v1/builds', query={'filter[app]': app, 'sort': '-uploadedDate', 'limit': 6, 'include': 'preReleaseVersion'})
+        res = call('GET', '/v1/builds', query={'filter[app]': app, 'sort': '-uploadedDate', 'limit': 3, 'include': 'preReleaseVersion'})   # GitHub keeps 10 notes per step
         pre = {x['id']: (x.get('attributes') or {}).get('version') for x in res.get('included') or [] if x.get('type') == 'preReleaseVersions'}
         for b in res.get('data') or []:
             a = b.get('attributes') or {}
@@ -389,7 +389,7 @@ def stato(T):
             note('notice', 'Build ' + str(a.get('version')), 'versione %s: %s (caricata %s)' % (pre.get(p, '?'), a.get('processingState'), (a.get('uploadedDate') or '-')[:16]))
 
     def revisioni():
-        for s in items('/v1/reviewSubmissions', {'filter[app]': app, 'filter[platform]': 'IOS'})[-4:]:
+        for s in sorted(items('/v1/reviewSubmissions', {'filter[app]': app, 'filter[platform]': 'IOS'}), key=lambda x: (x.get('attributes') or {}).get('submittedDate') or '')[-2:]:
             a = s.get('attributes') or {}
             note('notice', 'Revisione', '%s (inviata %s)' % (a.get('state'), (a.get('submittedDate') or '-')[:16]))
 
@@ -398,7 +398,7 @@ def stato(T):
         note('notice', 'Paesi', 'disponibile in %d; esclusi: %s' % (len(on), ', '.join(off) or 'nessuno'))
 
     def eventi():
-        for e in items('/v1/apps/%s/appEvents' % app)[-4:]:
+        for e in items('/v1/apps/%s/appEvents' % app)[-2:]:
             a = e.get('attributes') or {}
             sch = (a.get('territorySchedules') or [{}])[0]
             note('notice', 'Evento', '«%s»: %s (dal %s al %s)' % (a.get('referenceName'), a.get('eventState'), (sch.get('eventStart') or '-')[:10], (sch.get('eventEnd') or '-')[:10]))
