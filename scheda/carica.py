@@ -283,6 +283,14 @@ def evento(T, app):
     if not (os.path.isfile(card) and os.path.isfile(page)):
         fail('Mancano le immagini dell\'evento in scheda/evento/ (card.png e details.png).')
     ev = find_event(app, E['referenceName'])
+    if ev and (ev.get('attributes') or {}).get('eventState') == 'APPROVED':
+        # an approved event that is not out yet: Apple lets its dates (still in the future) and countries change, nothing else
+        on, _ = territories(app)
+        call('PATCH', '/v1/appEvents/' + ev['id'], {'data': {'type': 'appEvents', 'id': ev['id'], 'attributes': {
+            'territorySchedules': [{'territories': on, 'publishStart': E['publishStart'], 'eventStart': E['eventStart'], 'eventEnd': E['eventEnd']}]}}})
+        note('notice', 'Evento', '«%s» approvato: date portate a pubblicazione %s, inizio %s, fine %s, %d paesi.' % (
+            E['referenceName'], E['publishStart'], E['eventStart'], E['eventEnd'], len(on)))
+        return
     if ev and (ev.get('attributes') or {}).get('eventState') not in EVENT_OPEN:
         note('notice', 'Evento', '«%s» è %s: non lo tocco.' % (E['referenceName'], ev['attributes'].get('eventState')))
         return
